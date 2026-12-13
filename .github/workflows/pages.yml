@@ -1,4 +1,4 @@
-# Pages 배포: Settings > Pages > Source = GitHub Actions 필요
+# Pages 배포 (Settings > Pages > Source = GitHub Actions)
 name: Deploy SQL converter to GitHub Pages
 
 # 변환기 화면을 https://skh9301.github.io/db-migration-kit/ 에 올려요.
