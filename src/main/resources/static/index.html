@@ -85,7 +85,7 @@ footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;co
 </style>
 </head>
 <body>
-<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html" aria-current="page">DB 옮기기</a><a href="documents.html">정의서</a><a href="converter.html">SQL 변환기</a></div></nav>
+<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html" aria-current="page">DB 옮기기</a><a href="converter.html">SQL 변환기</a></div></nav>
 <header class="wrap">
   <h1>DB 스키마 도구</h1>
   <p>DB에 접속해서 테이블을 찾고, 테이블 정의서 엑셀을 자동으로 만들어요. 조회만 하고 DB는 바꾸지 않아요. 이 화면은 내 PC(127.0.0.1)에서만 열려요.</p>
@@ -171,7 +171,7 @@ footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;co
         <label>최대 행 수 <input type="number" id="optMax" min="0" value="0"> <span class="hint">0 = 전체</span></label>
         <label><input type="checkbox" id="optDelete"> 복사 전에 대상 테이블 비우기</label>
       </div>
-      <div class="row"><button class="btn acc" id="runBtn" type="button" disabled>대상 DB에 실행</button><button class="btn ghost" id="reportBtn" type="button" hidden>이행 결과서 엑셀 받기</button><span class="status" id="runStatus" aria-live="polite"></span></div>
+      <div class="row"><button class="btn acc" id="runBtn" type="button" disabled>대상 DB에 실행</button><span class="status" id="runStatus" aria-live="polite"></span></div>
       <div id="runResult"></div>
     </div>
   </section>
@@ -232,7 +232,7 @@ $('tbody').addEventListener('click',async e=>{if(e.target.matches('input'))retur
 });
 /* ---------- 4. 대상 DB로 옮기기 ---------- */
 const DIA={MARIADB:'my',ORACLE:'ora',TIBERO:'ora'};
-let tType='ORACLE',tInfo=null,lastDetails=[],lastRun=null;
+let tType='ORACLE',tInfo=null;
 function setTType(t,keep){tType=t;for(const b of document.querySelectorAll('#tTypeSeg button'))b.setAttribute('aria-pressed',b.dataset.t===t);if(!keep)$('t_port').value=PORT[t];$('tDbLabel').textContent=DBL[t];}
 try{const s=JSON.parse(localStorage.getItem('dbtool.target')||'null');if(s){for(const k of ['host','port','database','schema','user'])if(s[k]!=null)$('t_'+k).value=s[k];setTType(s.type||'ORACLE',true);}else setTType('ORACLE',true);}catch(e){setTType('ORACLE',true);}
 $('tTypeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTType(b.dataset.t,false);tInfo=null;$('runBtn').disabled=true;}});
@@ -249,7 +249,7 @@ function toGrid(details){const rows=[HEAD.join('\t')];for(const d of details)for
 $('ddlBtn').addEventListener('click',async()=>{
   if(!sel.size){status($('ddlStatus'),'위에서 테이블을 하나 이상 고르세요','err');return;}
   status($('ddlStatus'),'컬럼 정보 읽는 중…');$('ddlWarn').innerHTML='';
-  try{const details=await (await api('columns',{conn:connInfo,tables:[...sel]})).json();lastDetails=details;
+  try{const details=await (await api('columns',{conn:connInfo,tables:[...sel]})).json();
     const r=Engine.genDDL(toGrid(details),DIA[connInfo.type],DIA[tType],{intNumber:true,myOpts:true,msN:true,lower:false,sheetName:false});
     $('ddl').value=r.out;
     $('ddlWarn').innerHTML=r.warns.map(([w,n])=>`<li>${esc(w)}${n>1?' ×'+n:''}</li>`).join('');
@@ -277,54 +277,20 @@ $('runBtn').addEventListener('click',async()=>{
     `<p>운영 DB가 아닌지 다시 확인하세요.</p>`);
   if(!ok)return;
   const b=$('runBtn');b.disabled=true;let html='';
-  lastRun={at:new Date(),src:{...connInfo,password:undefined},tgt:{...t,password:undefined},ddl:$('ddl').value,ddlRes:null,copyRes:null};
   try{
     if(doDdl){status($('runStatus'),'테이블 만드는 중…');
-      const rs=await (await api('execute',{target:t,statements:stmts})).json();lastRun.ddlRes=rs;
+      const rs=await (await api('execute',{target:t,statements:stmts})).json();
       const bad=rs.filter(x=>!x.ok).length;
       html+=`<div class="sub">테이블 만들기 · 성공 ${rs.length-bad} / 실패 ${bad}</div><table class="res"><thead><tr><th>#</th><th>SQL</th><th>결과</th></tr></thead><tbody>${rs.map(x=>`<tr><td class="n">${x.no}</td><td class="mono">${esc(x.sql)}</td><td class="${x.ok?'ok':'bad'}">${esc(x.message)}</td></tr>`).join('')}</tbody></table>`;
       $('runResult').innerHTML=html;}
     if(doCopy){status($('runStatus'),'데이터 복사 중… (테이블이 크면 오래 걸려요)');
-      const rs=await (await api('copy',{source:connInfo,target:t,tables:[...sel],deleteFirst:del,batchSize:1000,maxRows:max})).json();lastRun.copyRes=rs;
+      const rs=await (await api('copy',{source:connInfo,target:t,tables:[...sel],deleteFirst:del,batchSize:1000,maxRows:max})).json();
       const bad=rs.filter(x=>!x.ok).length;
       html+=`<div class="sub">데이터 복사 · 성공 ${rs.length-bad} / 실패 ${bad}</div><table class="res"><thead><tr><th>테이블</th><th style="text-align:end">원본 건수</th><th style="text-align:end">넣은 건수</th><th>결과</th></tr></thead><tbody>${rs.map(x=>`<tr><td><code>${esc(x.table)}</code></td><td class="n">${fmt(x.sourceRows)}</td><td class="n">${fmt(x.inserted)}</td><td class="${x.ok?'ok':'bad'}">${esc(x.message)}${x.skippedColumns&&x.skippedColumns.length?' · 건너뛴 컬럼: '+esc(x.skippedColumns.join(', ')):''}</td></tr>`).join('')}</tbody></table>`;
       $('runResult').innerHTML=html;}
     status($('runStatus'),'끝났어요. 아래 결과를 확인하세요.','ok');
   }catch(err){status($('runStatus'),err.message,'err');$('runResult').innerHTML=html;}
-  finally{b.disabled=false;$('reportBtn').hidden=!lastRun;}
-});
-/* ---------- 이행 결과서 (매핑 정의서 + 검증 결과서) ---------- */
-let xlsxP=null;
-const loadX=()=>xlsxP||(xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{xlsxP=null;rej(new Error('엑셀 라이브러리를 못 불러왔어요'));};document.head.appendChild(s);}));
-const unq=n=>String(n||'').replace(/^[`"\[]|[`"\]]$/g,'');
-/** 실행한 DDL에서 테이블별 컬럼 → 대상 타입 읽기 */
-function ddlTypes(ddl){const m={};const re=/CREATE\s+TABLE\s+([^\s(]+)\s*\(([\s\S]*?)\n\)/gi;let x;
-  while((x=re.exec(ddl))){const t=unq(x[1].split('.').pop()).toUpperCase();m[t]={};
-    for(const line of x[2].split('\n')){const l=line.trim().replace(/,$/,'');if(!l||/^(CONSTRAINT|PRIMARY|UNIQUE|FOREIGN|CHECK|KEY|INDEX)\b/i.test(l))continue;
-      const mm=/^(`[^`]+`|"[^"]+"|\[[^\]]+\]|\S+)\s+(.+?)(?=\s+(?:GENERATED|AUTO_INCREMENT|IDENTITY|DEFAULT|NOT\s+NULL|NULL|COMMENT|PRIMARY|UNIQUE|REFERENCES)\b|$)/i.exec(l);
-      if(mm)m[t][unq(mm[1]).toUpperCase()]=mm[2].trim();}}
-  return m;}
-$('reportBtn').addEventListener('click',async()=>{
-  if(!lastRun)return;let X;try{X=await loadX();}catch(e){status($('runStatus'),e.message,'err');return;}
-  const r=lastRun,types=ddlTypes(r.ddl),cr=r.copyRes||[],dr=r.ddlRes||[];
-  const copyBy={};for(const c of cr)copyBy[c.table.toUpperCase()]=c;
-  const dbl=c=>`${c.type} ${c.host}:${c.port||''} / ${c.database} (스키마 ${c.schema||'자동'}, 계정 ${c.user})`;
-  const sumSrc=cr.reduce((a,c)=>a+(c.sourceRows||0),0),sumIns=cr.reduce((a,c)=>a+(c.inserted||0),0);
-  const summary=[['데이터 이행 결과서'],[],['원본 DB',dbl(r.src)],['대상 DB',dbl(r.tgt)],['실행 시각',r.at.toLocaleString('ko-KR')],
-    ['대상 테이블 수',lastDetails.length],['DDL 문장',dr.length?`${dr.length}개 (성공 ${dr.filter(x=>x.ok).length} / 실패 ${dr.filter(x=>!x.ok).length})`:'실행 안 함'],
-    ['데이터 복사',cr.length?`${cr.length}개 테이블 (성공 ${cr.filter(x=>x.ok).length} / 실패 ${cr.filter(x=>!x.ok).length})`:'실행 안 함'],
-    ['원본 건수 합계',sumSrc],['넣은 건수 합계',sumIns],['건수 일치',cr.length?(cr.every(c=>c.ok&&c.sourceRows===c.inserted)?'전부 일치':'불일치 있음 (건수 검증 시트 확인)'):'']];
-  const map=[['No','원본 테이블','원본 테이블 설명','원본 컬럼','원본 컬럼 설명','원본 타입','NULL','PK','대상 테이블','대상 컬럼','대상 타입','비고']];let n=0;
-  for(const d of lastDetails){const tt=types[d.table.name.toUpperCase()]||{},cp=copyBy[d.table.name.toUpperCase()],skipped=new Set((cp&&cp.skippedColumns||[]).map(s=>s.toUpperCase()));
-    for(const c of d.columns){const ty=c.dataType+(c.length?'('+c.length+(c.scale?','+c.scale:'')+')':'');const tgtType=tt[c.name.toUpperCase()];
-      map.push([++n,d.table.name,d.table.comment||'',c.name,c.comment||'',ty,c.nullable?'Y':'N',c.pk?'Y':'',cp&&cp.targetTable||d.table.name,tgtType?c.name:'',tgtType||'',skipped.has(c.name.toUpperCase())?'대상에 없어 복사 안 함':!tgtType?'DDL에서 못 찾음':''])}}
-  const ddlSheet=[['No','SQL','결과','걸린 시간(ms)']].concat(dr.map(x=>[x.no,x.sql,x.ok?'성공':'실패: '+x.message,x.ms]));
-  const verify=[['No','원본 테이블','대상 테이블','원본 건수','넣은 건수','일치','결과','건너뛴 컬럼','걸린 시간(ms)']].concat(cr.map((x,i)=>[i+1,x.table,x.targetTable||'',x.sourceRows,x.inserted,x.ok&&x.sourceRows===x.inserted?'Y':'N',x.message,(x.skippedColumns||[]).join(', '),x.ms]));
-  const wb=X.utils.book_new();
-  const add=(name,aoa,w)=>{const ws=X.utils.aoa_to_sheet(aoa);ws['!cols']=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,ws,name);};
-  add('요약',summary,[18,80]);add('이행 매핑',map,[6,24,20,24,20,18,6,5,24,24,22,22]);add('DDL 실행 결과',ddlSheet,[6,90,50,12]);add('건수 검증',verify,[6,24,24,12,12,6,30,30,12]);
-  const d=r.at,pad=v=>String(v).padStart(2,'0');
-  X.writeFile(wb,`데이터이행결과서_${(r.src.schema||r.src.database)}_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.xlsx`);
+  finally{b.disabled=false;}
 });
 
 $('excelBtn').addEventListener('click',async()=>{

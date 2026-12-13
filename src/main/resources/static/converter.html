@@ -28,7 +28,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html">DB 옮기기</a><a href="documents.html">정의서</a><a href="converter.html" aria-current="page">SQL 변환기</a></div></nav>
+<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html">DB 옮기기</a><a href="converter.html" aria-current="page">SQL 변환기</a></div></nav>
 
 <style>
 .top{padding-block:28px 18px}
@@ -487,7 +487,7 @@ run();
 </script>
 <script>
 /* GitHub Pages 등 웹에서 열렸을 때: 'DB 옮기기'는 프로그램 다운로드로 안내 */
-if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){const a=document.querySelector('.appnav a[href="index.html"]');if(a){a.href='https://github.com/skh9301/db-migration-kit/releases/latest';a.textContent='DB 옮기기 (설치형)';}const c=document.querySelector('.appnav a[aria-current]');if(c)c.href='./';}
+if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){const a=document.querySelector('.appnav a[href="index.html"]');if(a){a.href='https://github.com/skh9301/db-migration-kit/releases/latest';a.textContent='DB 옮기기 (프로그램 받기)';}const c=document.querySelector('.appnav a[aria-current]');if(c)c.href='./';}
 </script>
 </body>
 </html>

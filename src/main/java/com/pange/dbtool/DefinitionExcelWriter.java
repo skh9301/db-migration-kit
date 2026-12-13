@@ -28,19 +28,12 @@ public class DefinitionExcelWriter {
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
             Styles st = new Styles(wb);
             writeIndex(wb, st, db, tables);
-            writeTables(wb, st, tables, new HashSet<>(Set.of("테이블목록")));
+            Set<String> used = new HashSet<>();
+            used.add("테이블목록");
+            for (Model.TableDetail t : tables) writeTable(wb, st, t, used);
             wb.write(bos);
             return bos.toByteArray();
         }
-    }
-
-    /** 다른 정의서와 한 파일로 묶을 때 쓰는 부분 */
-    void writeIndexInto(XSSFWorkbook wb, Styles st, Model.DbProduct db, List<Model.TableDetail> tables) {
-        writeIndex(wb, st, db, tables);
-    }
-
-    void writeTables(XSSFWorkbook wb, Styles st, List<Model.TableDetail> tables, Set<String> used) {
-        for (Model.TableDetail t : tables) writeTable(wb, st, t, used);
     }
 
     private void writeIndex(Workbook wb, Styles st, Model.DbProduct db, List<Model.TableDetail> tables) {
@@ -146,8 +139,8 @@ public class DefinitionExcelWriter {
         cell.setCellStyle(st);
     }
 
-    static final class Styles {
-        final CellStyle title, muted, head, body, label, input, inputCenter, wrap;
+    private static final class Styles {
+        final CellStyle title, muted, head, body, label, input, inputCenter;
 
         Styles(XSSFWorkbook wb) {
             Font base = font(wb, false, 10, null);
@@ -164,9 +157,6 @@ public class DefinitionExcelWriter {
             input = style(wb, base, new byte[]{(byte) 0xFF, (byte) 0xF2, (byte) 0xCC}, true);
             inputCenter = style(wb, base, new byte[]{(byte) 0xFF, (byte) 0xF2, (byte) 0xCC}, true);
             inputCenter.setAlignment(HorizontalAlignment.CENTER);
-            wrap = style(wb, base, null, true);
-            wrap.setWrapText(true);
-            wrap.setVerticalAlignment(VerticalAlignment.TOP);
         }
 
         private static Font font(Workbook wb, boolean b, int size, Short color) {

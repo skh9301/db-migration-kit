@@ -1,4 +1,3 @@
-# Pages 배포 (Settings > Pages > Source = GitHub Actions)
 name: Deploy SQL converter to GitHub Pages
 
 # 변환기 화면을 https://skh9301.github.io/db-migration-kit/ 에 올려요.
@@ -34,7 +33,7 @@ jobs:
           S=src/main/resources/static
           cp $S/converter.html site/index.html
           cp $S/converter.html site/converter.html
-          cp $S/engine.js $S/xlsx.full.min.js $S/kit.json $S/documents.html $S/docs-web.js site/
+          cp $S/engine.js $S/xlsx.full.min.js $S/kit.json site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
