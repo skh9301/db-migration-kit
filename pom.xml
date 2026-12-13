@@ -13,7 +13,7 @@
 
     <groupId>com.pange</groupId>
     <artifactId>db-schema-tool</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <name>db-schema-tool</name>
     <description>DB 접속 → 테이블 조회 → 테이블 정의서 엑셀 생성</description>
 

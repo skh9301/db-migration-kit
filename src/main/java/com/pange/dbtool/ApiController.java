@@ -23,10 +23,33 @@ public class ApiController {
 
     private final DriverLoader drivers;
     private final MigrationService migration;
+    private final DocService docs;
 
-    public ApiController(DriverLoader drivers, MigrationService migration) {
+    public ApiController(DriverLoader drivers, MigrationService migration, DocService docs) {
         this.drivers = drivers;
         this.migration = migration;
+        this.docs = docs;
+    }
+
+    /** 정의서 탭: 객체 종류별 개수 */
+    @PostMapping("/docs/summary")
+    public DocService.Summary docSummary(@RequestBody ConnInfo c) throws SQLException {
+        return docs.summary(c);
+    }
+
+    public record DocReq(ConnInfo conn, String type) {}
+
+    /** 정의서 탭: 종류 하나 또는 all(한 파일) 엑셀 */
+    @PostMapping("/docs/build")
+    public ResponseEntity<byte[]> docBuild(@RequestBody DocReq req) throws Exception {
+        String type = req.type() == null ? "all" : req.type();
+        if (!"all".equals(type) && !DocService.TYPES.contains(type)) throw new IllegalArgumentException("알 수 없는 정의서: " + type);
+        byte[] xlsx = docs.build(req.conn(), type);
+        String fn = DocService.fileTitle(type) + "_" + req.conn().schemaOrDefault() + "_" + LocalDate.now() + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fn, StandardCharsets.UTF_8).build().toString())
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(xlsx);
     }
 
     /** 1. 접속 테스트 + DB 종류·버전 알아내기 */

@@ -13,6 +13,11 @@ Tibero · Oracle · MariaDB · PostgreSQL · SQL Server 사이에서 **테이블
 1. 원본 DB 접속 → 테이블 목록·건수·컬럼 조회 (조회는 읽기 전용)
 2. **테이블 정의서 엑셀** 자동 생성 (테이블마다 시트 하나)
 3. **대상 DB로 옮기기**: 대상 DB 문법으로 DDL 변환 → 미리보기·수정 → 테이블 생성 → 데이터 복사 → 건수 비교
+4. **데이터 이행 결과서** 엑셀: 요약 · 컬럼 매핑(원본→대상 타입) · DDL 실행 결과 · 건수 검증
+
+**정의서** (프로그램 안 탭)
+- DB에 접속해서 산출물 정의서를 종류별 또는 한 파일로 받기
+- 테이블 · 인덱스 · 제약조건(PK/UNIQUE/FK/CHECK) · 시퀀스(MariaDB는 AUTO_INCREMENT 포함) · 뷰(SELECT 문) · 프로그램(프로시저/함수/패키지/트리거 목록 + 줄 단위 소스)
 
 **SQL 변환기** (웹 / 프로그램 안 탭)
 - 쿼리, DDL, MyBatis XML을 다른 DB 문법으로 변환 (NVL, DECODE, ROWNUM, 날짜 함수, 시퀀스, `||` 연결 …)
@@ -50,12 +55,14 @@ Tibero는 무료 Docker 이미지가 없어서 같은 계열인 Oracle Database 
 ## 구조
 ```
 DbSchemaToolApplication   실행 진입점 (빈 포트 선택, 브라우저 자동 열기)
-ApiController             /api/connect, tables, columns, definition, execute, copy
+ApiController             /api/connect, tables, columns, definition, execute, copy, docs/summary, docs/build
 DriverLoader              JDBC 연결 (drivers 폴더 jar 실행 중 등록)
 SchemaReader              DB별 메타데이터 (MariaDbReader: information_schema / OracleReader: ALL_* 뷰)
 DefinitionExcelWriter     정의서 엑셀 (Apache POI)
 MigrationService          대상 DB에 DDL 실행, 데이터 복사
+DocService                인덱스·제약조건·시퀀스·뷰·프로그램 정의서
 static/index.html         DB 옮기기 화면
+static/documents.html     정의서 화면
 static/converter.html     SQL 변환기 화면
 static/engine.js          변환 엔진 (두 화면 공용)
 ```
