@@ -1,9 +1,17 @@
 name: Release (Windows exe)
 
-# v로 시작하는 태그(예: v0.1.0)를 올리면 Windows에서 exe를 만들어 Releases에 올려요.
+# main에 프로그램 코드가 바뀌면(또는 v 태그를 올리면) Windows에서 exe를 만들어
+# Releases에 "v + pom.xml 버전" 이름으로 올려요. 같은 버전이면 파일만 새로 바꿔요.
 on:
   push:
+    branches: [main]
     tags: ['v*']
+    paths:
+      - 'src/**'
+      - 'pom.xml'
+      - 'drivers/**'
+      - '*.txt'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 permissions:
@@ -31,8 +39,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force build/input | Out-Null
           Copy-Item target/db-schema-tool.jar build/input/
-          $ver = "${{ github.ref_name }}".TrimStart('v')
+          if ("${{ github.ref }}".StartsWith('refs/tags/')) { $ver = "${{ github.ref_name }}".TrimStart('v') }
+          else { $ver = ([xml](Get-Content pom.xml)).project.version }
           if ($ver -notmatch '^\d+(\.\d+){0,2}$') { $ver = '0.1.0' }
+          "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           jpackage --type app-image --name DbSchemaTool --app-version $ver --vendor Pange `
             --input build/input --main-jar db-schema-tool.jar --dest dist `
             --win-console --java-options "-Dfile.encoding=UTF-8"
@@ -41,15 +51,15 @@ jobs:
           Compress-Archive -Path dist/DbSchemaTool -DestinationPath dist/DbSchemaTool-offline.zip
 
       - name: Upload to Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          name: DB Migration Kit v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           files: dist/DbSchemaTool-offline.zip
-          generate_release_notes: true
-
-      - name: Upload as workflow artifact (manual run)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: DbSchemaTool-offline
-          path: dist/DbSchemaTool-offline.zip
+          overwrite_files: true
+          body: |
+            Windows용 DB 마이그레이션 도구 (DB 옮기기 + SQL 변환기)
+            1. DbSchemaTool-offline.zip 받기 → 압축 풀기
+            2. DbSchemaTool.exe 더블클릭 → 브라우저가 열려요 (http://localhost:18080)
+            Java·인터넷·관리자 권한 필요 없어요. Tibero는 drivers 폴더에 JDBC jar를 넣으세요.
