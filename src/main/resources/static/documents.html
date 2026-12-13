@@ -89,6 +89,12 @@ footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;co
 .doc h3 .n{font-size:13px;font-weight:500;opacity:.7;white-space:nowrap}
 .doc p{margin:0;font-size:13px;opacity:.8;flex:1}
 .doc .btn{align-self:flex-start}
+.wdoc .wpart{border-top:1px dashed var(--ln);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.wrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn.sm{padding:4px 10px;font-size:12px;cursor:pointer}
+.wsql{margin:0;max-height:220px;overflow:auto;font:12px/1.45 ui-monospace,Consolas,monospace;background:var(--code);padding:8px 10px;border-radius:6px;white-space:pre}
+.wpaste{width:100%;min-height:54px;resize:vertical;font:12px ui-monospace,Consolas,monospace;box-sizing:border-box}
+.steps3{margin:6px 0 14px;padding-left:20px;line-height:1.7}
 .allrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0 4px}
 </style>
 </head>
@@ -100,7 +106,29 @@ footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;co
 </header>
 
 <main class="wrap">
-  <section class="card">
+  <section class="card" id="webSec" hidden>
+    <h2>정의서 만들기 (설치 없이)</h2>
+    <div class="body">
+      <ol class="steps3">
+        <li>DB 종류를 고르고, 원하는 정의서의 <b>쿼리 복사</b>를 눌러요.</li>
+        <li>평소 쓰는 DB 툴(DBeaver, SQL Developer, Tibero Studio, HeidiSQL …)에서 해당 계정·DB로 실행해요.</li>
+        <li>결과를 <b>헤더 포함</b>으로 복사해서 칸에 붙여넣거나, CSV·엑셀로 내보낸 파일을 <b>파일로 넣기</b>로 넣어요.</li>
+        <li><b>엑셀 받기</b> 또는 <b>전체 한 파일로 받기</b>를 눌러요.</li>
+      </ol>
+      <div class="seg" id="wDialect" role="group" aria-label="DB 종류">
+        <button data-d="ORA" aria-pressed="true">Oracle / Tibero</button>
+        <button data-d="MY" aria-pressed="false">MariaDB / MySQL</button>
+      </div>
+      <div class="docs" id="wDocs" style="margin-top:14px"></div>
+      <div class="allrow">
+        <button class="btn acc" id="wAll" type="button">전체 한 파일로 받기</button>
+        <span class="status" id="wAllSt" aria-live="polite">넣은 정의서만 시트별로 모아요. 결과는 이 브라우저 안에서만 처리하고 어디로도 보내지 않아요.</span>
+      </div>
+      <p class="hint">뷰 SELECT 문이나 프로시저 소스처럼 줄바꿈이 많은 결과는 붙여넣기보다 CSV/엑셀로 내보내서 파일로 넣는 게 정확해요. DB에 바로 접속해서 받고 싶으면 <a href="https://github.com/skh9301/db-migration-kit/releases/latest">설치형 프로그램</a>을 쓰세요.</p>
+    </div>
+  </section>
+
+  <section class="card" id="connSec">
     <h2>접속 정보</h2>
     <div class="body">
       <div class="seg" id="typeSeg" role="group" aria-label="DB 종류">
@@ -136,8 +164,18 @@ footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;co
     </div>
   </section>
 </main>
-<footer class="wrap">권한이 없어 못 읽는 항목은 개수가 "못 읽음"으로 보이고, 한 파일로 받을 때는 "조회 실패" 시트에 이유가 적혀요.</footer>
+<footer class="wrap" id="appFoot">권한이 없어 못 읽는 항목은 개수가 "못 읽음"으로 보이고, 한 파일로 받을 때는 "조회 실패" 시트에 이유가 적혀요.</footer>
 
+<script src="docs-web.js"></script>
+<script>
+if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+  document.getElementById('webSec').hidden=false;document.getElementById('connSec').hidden=true;document.getElementById('appFoot').hidden=true;
+  document.querySelector('header p').textContent='DB 툴에서 조회 쿼리를 실행한 결과로 산출물용 정의서 엑셀을 만들어요. 설치도, DB 접속 정보 입력도 필요 없어요.';
+  const a=document.querySelector('.appnav a[href="index.html"]');if(a){a.href='https://github.com/skh9301/db-migration-kit/releases/latest';a.textContent='DB 옮기기 (설치형)';}
+  const c=document.querySelector('.appnav a[href="converter.html"]');if(c)c.href='./';
+  DocsWeb.init();
+}
+</script>
 <script>
 {
 const $=id=>document.getElementById(id);

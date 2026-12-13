@@ -34,7 +34,7 @@ jobs:
           S=src/main/resources/static
           cp $S/converter.html site/index.html
           cp $S/converter.html site/converter.html
-          cp $S/engine.js $S/xlsx.full.min.js $S/kit.json site/
+          cp $S/engine.js $S/xlsx.full.min.js $S/kit.json $S/documents.html $S/docs-web.js site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
