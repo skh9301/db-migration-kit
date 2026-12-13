@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사용 설명서 · DB 마이그레이션 도구</title>
+
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--pan:light-dark(#f7f7f8,#1c1e21);--ink:light-dark(#0b0b0c,#ededee);--mut:light-dark(#5a5e65,#9da2aa);--ln:light-dark(#c4c7cc,#30333a);--acc:#ff4f00;--accs:light-dark(#ffe2d4,#3b1d0f);--code:light-dark(#fff,#101113);--ok:light-dark(#0b7a3b,#4cc27f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+h1,h2{font-weight:600;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+header{padding-block:26px 16px}
+header h1{font-size:clamp(30px,4.5vw,44px);letter-spacing:-.02em}
+header p{margin:8px 0 0;color:var(--mut);max-width:70ch}
+.steps{display:flex;gap:0;border-top:2px solid var(--ink);margin-bottom:18px}
+.steps span{flex:1;padding:10px 0;font-size:14px;color:var(--mut);border-bottom:3px solid transparent}
+.steps span b{font-weight:600;color:var(--ink);margin-inline-end:6px}
+.steps span.on{border-bottom-color:var(--acc);color:var(--ink)}
+.card{background:var(--pan);border:1px solid var(--ln);border-radius:6px;margin-bottom:16px}
+.card>h2{font-size:18px;padding:14px 16px;border-bottom:1px solid var(--ln)}
+.body{padding:16px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden;margin-bottom:14px}
+.seg button{min-height:44px;padding:6px 18px;border:0;background:var(--pan);font-weight:500}
+.seg button+button{border-inline-start:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+label.f input{min-height:44px;padding:8px 10px;font-size:16px;border:1px solid var(--ln);border-radius:4px;background:var(--code);color:var(--ink)}
+label.f input:focus{border-color:var(--ink);outline:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{min-height:44px;padding:8px 18px;border:1px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--bg);font-weight:500}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ln)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:14px;color:var(--mut)}
+.status.ok{color:var(--ok);font-weight:500}
+.status.err{color:var(--acc);font-weight:500}
+.hint{font-size:13px;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--ln)}
+.tools input[type=search]{flex:1;min-width:160px;min-height:40px;padding:6px 10px;border:1px solid var(--ln);border-radius:4px;background:var(--code);font-size:16px}
+.list{max-height:520px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{position:sticky;top:0;background:var(--pan);font-weight:500;color:var(--mut);font-size:13px;z-index:1}
+td.n{text-align:end;font-variant-numeric:tabular-nums;color:var(--mut)}
+tr.t{cursor:pointer}
+tr.t:hover td{background:var(--code)}
+tr.t.cur td{background:var(--accs)}
+td code,.mono{font-family:"Geist Mono",ui-monospace,Consolas,monospace;font-size:13px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.pk{display:inline-block;padding:0 6px;border-radius:3px;background:var(--acc);color:#fff;font-size:11px;font-weight:600}
+.empty{padding:24px 16px;color:var(--mut);font-size:14px}
+.next{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 16px;border-top:1px solid var(--ln);background:var(--code);border-radius:0 0 6px 6px}
+.next b{font-weight:600}
+a{color:var(--acc)}
+textarea.ddl{width:100%;min-height:320px;border:1px solid var(--ln);border-radius:4px;padding:12px;background:var(--code);color:var(--ink);font:13px/1.55 "Geist Mono",ui-monospace,Consolas,monospace;resize:vertical;white-space:pre}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px;font-size:14px}
+.opts label{display:inline-flex;gap:8px;align-items:center}
+.opts input[type=number]{width:110px;min-height:36px;padding:4px 8px;border:1px solid var(--ln);border-radius:4px;background:var(--code);color:var(--ink)}
+.warn{margin:10px 0 0;padding:0;list-style:none}
+.warn li{padding:8px 12px;margin-bottom:6px;background:var(--accs);border-inline-start:4px solid var(--acc);border-radius:2px;font-size:13px}
+.res td.ok{color:var(--ok);font-weight:500}.res td.bad{color:var(--acc);font-weight:500}
+.sub{font-size:15px;font-weight:600;margin:20px 0 8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.mbox{background:var(--pan);border-radius:8px;border-top:5px solid var(--acc);padding:22px;max-width:520px;width:100%}
+.mbox h3{margin:0 0 8px;font-size:19px}.mbox p{margin:0 0 10px;color:var(--mut);overflow-wrap:anywhere}
+.mbox .row{justify-content:flex-end}
+[hidden]{display:none!important}
+.appnav{background:var(--ink);color:var(--bg)}
+.appnav .wrap{display:flex;gap:6px 22px;align-items:center;min-height:48px;flex-wrap:wrap}
+.appnav b{font-weight:600;margin-inline-end:10px}
+.appnav a{color:var(--bg);opacity:.7;text-decoration:none;padding:12px 0;border-bottom:3px solid transparent}
+.appnav a[aria-current=page]{opacity:1;border-bottom-color:var(--acc)}
+.appnav a:hover{opacity:1}
+.appnav .navdl{margin-inline-start:auto;background:var(--acc);color:#fff;opacity:1;padding:7px 14px;border-radius:6px;border:0;font-weight:600}
+.appnav .navdl:hover{filter:brightness(1.1)}
+.webonly{display:none}html.web .webonly{display:block}
+.webnote{background:var(--accs,#eef3fb);border:1px solid var(--acc);border-radius:8px;padding:12px 16px;margin:0 0 16px;line-height:1.6}
+.webnote a.btn{margin-inline-start:8px}
+
+footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;color:var(--mut)}
+
+.man{max-width:880px}
+.man h2{font-size:22px;margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--ln)}
+.man h2:first-of-type{border-top:0}
+.man h3{font-size:17px;margin:22px 0 8px}
+.man p,.man li{line-height:1.75;font-size:15.5px}
+.man ol,.man ul{padding-inline-start:22px;margin:6px 0 12px}
+.man li{margin:3px 0}
+.man .tip{background:var(--pan);border-inline-start:4px solid var(--acc);padding:10px 14px;margin:12px 0;font-size:14.5px;line-height:1.7}
+.man .warn{border-inline-start-color:#c00000}
+.man table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px}
+.man th,.man td{border:1px solid var(--ln);padding:7px 10px;text-align:start;vertical-align:top}
+.man th{background:var(--pan);font-weight:600}
+.man figure{margin:12px 0 18px}
+.man figure img{width:100%;border:1px solid var(--ln);border-radius:6px}
+.man figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;margin:8px 0 6px;padding:14px 18px;background:var(--pan);border:1px solid var(--ln);border-radius:8px}
+.toc a{color:inherit}
+.dlrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.appnav .navdl{margin-inline-start:auto;background:var(--acc);color:#fff;opacity:1;padding:7px 14px;border-radius:6px;border:0;font-weight:600}
+kbd{font-family:inherit;border:1px solid var(--ln);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:13px}
+@media print{.appnav,.dlrow,.noprint{display:none!important}body{background:#fff}.man h2{break-after:avoid}.man figure{break-inside:avoid}a{color:inherit;text-decoration:none}}
+</style>
+</head>
+<body>
+<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html">DB 옮기기</a><a href="documents.html">산출물 정의서</a><a href="converter.html">SQL 변환기</a><a href="manual.html" aria-current="page">사용 설명서</a></div></nav>
+<script src="nav.js"></script>
+<header class="wrap man">
+  <h1>사용 설명서</h1>
+  <p>DB 마이그레이션 도구를 처음 쓰는 순서대로 정리했어요. 필요한 부분만 골라 읽어도 돼요.</p>
+  <div class="dlrow"><a class="btn acc" href="manual.pdf" download="DB마이그레이션도구_사용설명서.pdf">설명서 PDF 다운로드</a><button class="btn ghost" type="button" onclick="print()">인쇄</button></div>
+</header>
+
+<main class="wrap man">
+  <nav class="toc" aria-label="목차">
+    <a href="#s1">1. 시작하기 — 웹과 프로그램</a>
+    <a href="#s2">2. 프로그램 설치·실행</a>
+    <a href="#s3">3. SQL 변환기</a>
+    <a href="#s4">4. DB 옮기기</a>
+    <a href="#s5">5. 산출물 정의서</a>
+    <a href="#s6">6. 추천 작업 순서</a>
+    <a href="#s7">7. 문제가 생겼을 때</a>
+    <a href="#s8">8. 꼭 지킬 것</a>
+  </nav>
+
+  <h2 id="s1">1. 시작하기 — 웹과 프로그램</h2>
+  <p>같은 화면을 두 가지 방법으로 써요. DB에 직접 접속하는 기능만 프로그램이 필요해요.</p>
+  <table>
+    <tr><th>기능</th><th>웹 (설치 없음)</th><th>프로그램 (DbSchemaTool.exe)</th></tr>
+    <tr><td>SQL 변환기</td><td>✅</td><td>✅</td></tr>
+    <tr><td>산출물 정의서 — 양식 받기, 엑셀 정의서로 채우기</td><td>✅</td><td>✅</td></tr>
+    <tr><td>산출물 정의서 — DB에 접속해서 채우기</td><td>—</td><td>✅</td></tr>
+    <tr><td>DB 옮기기 (테이블 만들기·데이터 복사)</td><td>—</td><td>✅</td></tr>
+  </table>
+  <p>웹 주소: <b>https://skh9301.github.io/db-migration-kit/</b></p>
+
+  <h2 id="s2">2. 프로그램 설치·실행</h2>
+  <ol>
+    <li>웹 화면 맨 위 <b>⬇ 프로그램 다운로드</b>를 눌러 <code>DbSchemaTool-offline.zip</code>을 받아요. 폐쇄망이면 인터넷 되는 PC에서 받아 USB로 옮기면 돼요.</li>
+    <li>압축을 풀고 <b>DbSchemaTool.exe</b>를 더블클릭해요.</li>
+    <li>검은 창이 뜨고 잠시 뒤 브라우저가 자동으로 열려요 (<code>http://localhost:18080</code>). 안 열리면 주소를 직접 입력하세요.</li>
+    <li>다 쓰면 검은 창을 닫아요. 그러면 프로그램이 꺼져요.</li>
+  </ol>
+  <div class="tip">Java 설치, 인터넷, 관리자 권한 모두 필요 없어요. 이 PC 안에서만 열리고(127.0.0.1) 다른 PC에서는 접속할 수 없어요.<br>
+  <b>Tibero</b>를 쓰려면 Tibero JDBC 드라이버 jar(<code>tibero7-jdbc.jar</code> 등)를 exe 옆 <code>drivers</code> 폴더에 넣어요. 라이선스 때문에 같이 들어 있지 않아요.</div>
+  <table>
+    <tr><th>DB</th><th>기본 포트</th><th>Database 칸</th><th>스키마를 비우면</th></tr>
+    <tr><td>Tibero</td><td>8629</td><td>DB 이름(SID)</td><td>접속 계정</td></tr>
+    <tr><td>Oracle</td><td>1521</td><td>서비스명 (예: ORCLPDB1)</td><td>접속 계정</td></tr>
+    <tr><td>MariaDB / MySQL</td><td>3306</td><td>DB 이름</td><td>Database 이름</td></tr>
+    <tr><td>PostgreSQL</td><td>5432</td><td>DB 이름</td><td>public</td></tr>
+    <tr><td>SQL Server</td><td>1433</td><td>DB 이름 (SQL 계정 인증)</td><td>dbo</td></tr>
+  </table>
+
+  <h2 id="s3">3. SQL 변환기</h2>
+  <p>쿼리·DDL·MyBatis XML을 다른 DB 문법으로 바꿔요. 브라우저 안에서만 변환하고 어디로도 보내지 않아요.</p>
+  <ol>
+    <li><b>출발 DB</b>와 <b>도착 DB</b>를 골라요.</li>
+    <li>왼쪽에 SQL을 붙여넣으면 오른쪽에 바로 결과가 나와요. <b>복사</b>로 가져가요.</li>
+    <li>아래 <b>무엇을 바꿨나</b>에서 바뀐 곳과 <b>확인 필요</b>(TODO)를 봐요. <code>(+)</code> 조인, CONNECT BY, MERGE, 프로시저 본문처럼 자동으로 못 바꾸는 곳은 TODO 주석으로 남겨요.</li>
+    <li>엑셀 테이블정의서가 있으면 <b>엑셀 정의서 → DDL</b>로 바꾸고 파일을 첨부하면 CREATE TABLE이 나와요. <b>양식 받기</b>로 정의서 양식과 예시를 받을 수 있어요.</li>
+  </ol>
+  <figure><img src="manual/converter.png" alt="SQL 변환기 화면"><figcaption>SQL 변환기 — 출발·도착 DB를 고르고 붙여넣기</figcaption></figure>
+
+  <h2 id="s4">4. DB 옮기기 <small>(프로그램)</small></h2>
+  <p>원본 DB의 테이블을 대상 DB에 만들고 데이터까지 복사해요. 위에서 아래로 4단계예요.</p>
+  <h3>① 접속</h3>
+  <ol><li>원본 DB 종류를 고르고 호스트·포트·Database·계정·비밀번호를 넣어요.</li><li><b>접속하고 테이블 불러오기</b>를 누르면 테이블 목록과 건수가 나와요. 원본 DB에는 조회만 해요.</li></ol>
+  <h3>② 테이블 고르기</h3>
+  <ol><li>옮길 테이블을 체크해요. 검색창으로 이름·설명을 찾을 수 있어요.</li><li>테이블을 누르면 오른쪽에 컬럼이 보여요.</li></ol>
+  <h3>③ 정의서 엑셀</h3>
+  <p><b>정의서 엑셀 만들기</b>를 누르면 고른 테이블의 테이블 정의서(테이블마다 시트 하나)가 받아져요. 더 많은 정의서는 <a href="#s5">산출물 정의서</a>에서 받아요.</p>
+  <h3>④ 대상 DB로 옮기기</h3>
+  <ol>
+    <li>대상 DB 종류와 접속 정보를 넣고 <b>대상 접속 확인</b>을 눌러요.</li>
+    <li><b>DDL 만들기</b>로 대상 DB 문법의 CREATE TABLE을 미리 보고, 필요하면 직접 고쳐요.</li>
+    <li><b>테이블 만들기</b>, <b>데이터 복사</b>를 체크하고 <b>대상 DB에 실행</b>을 눌러요. 실행 전에 한 번 더 확인 창이 떠요.</li>
+    <li>결과표에서 문장별 성공·실패, 테이블별 <b>원본 건수 / 넣은 건수</b>를 확인해요. 이 결과는 산출물 정의서의 <b>데이터 이행 검증 결과서</b>에 그대로 들어가요.</li>
+  </ol>
+  <div class="tip">데이터 복사는 이름이 같은 컬럼끼리만 옮겨요. 대상에 없는 컬럼은 건너뛰고 결과에 적어줘요. 처음에는 <b>최대 행 수</b>를 작게 해서 시험해 보세요.</div>
+  <figure><img src="manual/move.png" alt="DB 옮기기 화면"><figcaption>DB 옮기기 — 접속 정보</figcaption></figure>
+
+  <h2 id="s5">5. 산출물 정의서</h2>
+  <p>DB 산출물 정의서 12종을 양식에 맞춰 엑셀로 받아요.</p>
+  <ol>
+    <li><b>문서 정보</b>에 시스템명·작성자·버전·작성일을 적어요. 표지·개정이력 시트와 모든 시트 머리글에 들어가요.</li>
+    <li><b>스키마 가져오기</b>에서 하나를 골라요.
+      <ul><li><b>DB에 직접 접속</b> (프로그램): DB 옮기기와 같은 접속 화면이에요. 12종이 전부 채워져요.</li>
+      <li><b>엑셀 테이블정의서 첨부</b> (웹도 가능): 정의서에 있는 테이블·컬럼·PK로 채워요. 인덱스·시퀀스·뷰·프로그램은 PK·자동증가 정도만 채워져요.</li></ul></li>
+    <li>정의서 카드에서 <b>양식 받기</b>(예시가 든 빈 양식) 또는 <b>채워서 받기</b>를 눌러요. 맨 아래 <b>전체 한 파일로 받기</b>는 12종을 시트별로 한 파일에 모아요.</li>
+  </ol>
+  <table>
+    <tr><th>정의서</th><th>들어가는 내용</th><th>참고</th></tr>
+    <tr><td>테이블 목록</td><td>테이블명, 한글명, 컬럼 수, PK, 건수, 용량</td><td></td></tr>
+    <tr><td>테이블 정의서</td><td>테이블마다 시트: 컬럼, 타입, 길이, NULL, PK, FK, 기본값</td><td>SQL 변환기에 다시 넣어 DDL로 바꿀 수 있어요</td></tr>
+    <tr><td>인덱스 정의서</td><td>인덱스명, PK·UNIQUE·일반, 컬럼 순서</td><td></td></tr>
+    <tr><td>제약조건(관계) 정의서</td><td>PK·FK·UNIQUE·CHECK, 참조 테이블·컬럼, 삭제 규칙</td><td></td></tr>
+    <tr><td>시퀀스 정의서</td><td>시퀀스명, 사용 컬럼, 시작·증가·현재값</td><td>자동증가·IDENTITY 포함</td></tr>
+    <tr><td>뷰 정의서</td><td>뷰명, 설명, 참조 테이블, SELECT 문</td><td></td></tr>
+    <tr><td>프로시저·함수·트리거</td><td>목록(파라미터·반환·상태) + 줄 단위 소스</td><td>설명 칸은 직접 써요</td></tr>
+    <tr><td>공통코드 정의서</td><td>코드그룹, 코드, 코드명, 정렬, 사용여부</td><td>코드 테이블과 컬럼을 골라 <b>코드 불러오기</b></td></tr>
+    <tr><td>ERD</td><td>관계도 그림(SVG) + 관계 목록</td><td>FK가 없으면 컬럼명으로 추정해 점선으로 그려요</td></tr>
+    <tr><td>용어사전·도메인</td><td>표준단어·표준용어·도메인 초안</td><td>컬럼명을 쪼갠 초안이라 검토 후 확정해요</td></tr>
+    <tr><td>데이터 이행 매핑</td><td>AS-IS → TO-BE 테이블·컬럼·타입, 변환 규칙</td><td>TO-BE 대상 DB를 고르면 타입을 바꿔 넣어요</td></tr>
+    <tr><td>데이터 이행 검증 결과서</td><td>원본·이행 건수, 차이, 일치 여부</td><td>DB 옮기기를 실행했으면 그 결과로 채워져요</td></tr>
+  </table>
+  <div class="tip">ERD 그림(SVG)은 브라우저로 열거나 PPT·한글·워드에 그림으로 넣을 수 있어요.</div>
+  <figure><img src="manual/documents.png" alt="산출물 정의서 화면"><figcaption>산출물 정의서 — 스키마를 가져오면 카드마다 채운 건수가 보여요</figcaption></figure>
+
+  <h2 id="s6">6. 추천 작업 순서</h2>
+  <ol>
+    <li><b>산출물 정의서</b>에서 AS-IS DB에 접속해 테이블·인덱스 정의서, ERD, 이행 매핑 정의서를 받아요. 매핑을 검토해요.</li>
+    <li><b>DB 옮기기</b>에서 테스트용 대상 DB로 DDL 만들기 → 테이블 만들기 → 데이터 복사(최대 행 수 작게)를 해봐요.</li>
+    <li>DDL을 고쳐야 하면 미리보기에서 고치거나, 정의서를 고쳐 <b>SQL 변환기</b>의 엑셀 정의서 → DDL로 다시 만들어요.</li>
+    <li>쿼리·MyBatis XML은 <b>SQL 변환기</b>로 바꾸고 TODO 부분을 사람이 확인해요.</li>
+    <li>전체 데이터 복사 뒤 <b>산출물 정의서</b>에서 <b>데이터 이행 검증 결과서</b>를 받아 건수를 확인해요.</li>
+  </ol>
+
+  <h2 id="s7">7. 문제가 생겼을 때</h2>
+  <table>
+    <tr><th>증상</th><th>확인할 것</th></tr>
+    <tr><td><code>Failed to fetch</code></td><td>프로그램(검은 창)이 꺼져 있어요. DbSchemaTool.exe를 다시 실행하세요.</td></tr>
+    <tr><td>접속 실패 / 계정·비밀번호 오류 (ORA-01017 등)</td><td>계정·비밀번호, Oracle은 서비스명과 SID 구분, 대소문자를 확인하세요.</td></tr>
+    <tr><td>연결 거부 / 시간 초과</td><td>호스트·포트, 방화벽, DB가 켜져 있는지 확인하세요.</td></tr>
+    <tr><td>Tibero 드라이버 없음</td><td>Tibero JDBC jar를 exe 옆 <code>drivers</code> 폴더에 넣고 다시 실행하세요.</td></tr>
+    <tr><td>정의서 카드에 "못 읽은 항목"</td><td>그 정보를 볼 권한이 없어요. 마우스를 올리면 이유가 보여요. 나머지 정의서는 그대로 받을 수 있어요.</td></tr>
+    <tr><td>테이블이 0개</td><td>스키마 칸을 확인하세요. Oracle·Tibero는 테이블 소유자 계정을 대문자로 적어요.</td></tr>
+  </table>
+
+  <h2 id="s8">8. 꼭 지킬 것</h2>
+  <div class="tip warn"><b>운영 DB를 대상 DB로 쓰지 마세요.</b> 대상 DB에는 테이블을 만들고 데이터를 넣어요. 반드시 테스트·이행용 DB에서 쓰세요.<br>
+  변환 결과는 규칙 기반이라 꼭 대상 DB에서 실행해 확인하세요.<br>
+  비밀번호는 저장하지 않아요. 화면을 닫으면 다시 입력해야 해요.</div>
+  <p class="noprint" style="margin-top:30px"><a href="#">맨 위로</a></p>
+</main>
+</body>
+</html>

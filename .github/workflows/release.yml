@@ -48,6 +48,7 @@ jobs:
             --win-console --java-options "-Dfile.encoding=UTF-8"
           Copy-Item -Recurse drivers dist/DbSchemaTool/drivers
           Copy-Item *.txt dist/DbSchemaTool/
+          Copy-Item src/main/resources/static/manual.pdf dist/DbSchemaTool/사용설명서.pdf
           Compress-Archive -Path dist/DbSchemaTool -DestinationPath dist/DbSchemaTool-offline.zip
 
       - name: Upload to Release

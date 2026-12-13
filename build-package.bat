@@ -78,6 +78,7 @@ if errorlevel 1 (
 )
 xcopy /e /i /y /q "drivers" "dist\DbSchemaTool\drivers" >nul
 copy /y "사용법.txt" "dist\DbSchemaTool\" >nul
+copy /y "src\main\resources\static\manual.pdf" "dist\DbSchemaTool\사용설명서.pdf" >nul
 
 rem ---------- 4. zip으로 묶기 ----------
 echo [4/4] zip 만드는 중...

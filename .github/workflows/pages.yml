@@ -35,7 +35,8 @@ jobs:
           cp $S/converter.html site/converter.html
           cp $S/index.html site/move.html
           cp $S/engine.js $S/xlsx.full.min.js $S/kit.json $S/nav.js site/
-          cp $S/documents.html $S/docs.js $S/documents.js $S/xlsx-style.min.js site/
+          cp $S/documents.html $S/docs.js $S/documents.js $S/xlsx-style.min.js $S/manual.html $S/manual.pdf site/
+          cp -r $S/manual site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

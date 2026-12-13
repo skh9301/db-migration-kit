@@ -6,6 +6,7 @@ Tibero · Oracle · MariaDB · PostgreSQL · SQL Server 사이에서 **테이블
 | | 바로 쓰기 |
 |---|---|
 | 🔄 **SQL 변환기** (웹) | **https://skh9301.github.io/db-migration-kit/** |
+| 📖 **사용 설명서** | **https://skh9301.github.io/db-migration-kit/manual.html** (PDF 다운로드 포함) |
 | 📑 **산출물 정의서** (웹·프로그램) | **https://skh9301.github.io/db-migration-kit/documents.html** |
 | 🗄️ **DB 마이그레이션 도구** (Windows 프로그램) | **[Releases에서 DbSchemaTool-offline.zip 받기](https://github.com/skh9301/db-migration-kit/releases/latest)** |
 
