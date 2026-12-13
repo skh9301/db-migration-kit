@@ -23,10 +23,26 @@ public class ApiController {
 
     private final DriverLoader drivers;
     private final MigrationService migration;
+    private final ModelService models;
 
-    public ApiController(DriverLoader drivers, MigrationService migration) {
+    public ApiController(DriverLoader drivers, MigrationService migration, ModelService models) {
         this.drivers = drivers;
         this.migration = migration;
+        this.models = models;
+    }
+
+    /** 산출물 정의서 탭: 스키마 전체(테이블·인덱스·제약조건·시퀀스·뷰·프로그램)를 한 번에 */
+    @PostMapping("/model")
+    public ModelService.DbModel model(@RequestBody ConnInfo c) throws SQLException {
+        return models.read(c);
+    }
+
+    public record CodeReq(ConnInfo conn, String table, Map<String, String> columns, Integer limit) {}
+
+    /** 산출물 정의서 탭: 공통코드 테이블 내용 */
+    @PostMapping("/codes")
+    public List<Map<String, Object>> codes(@RequestBody CodeReq req) throws SQLException {
+        return models.codes(req.conn(), req.table(), req.columns(), req.limit() == null ? 20000 : req.limit());
     }
 
     /** 1. 접속 테스트 + DB 종류·버전 알아내기 */

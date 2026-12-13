@@ -920,5 +920,54 @@ function genDDL(text,from,to,o,manual){
   const r=res(out.join('\n\n')+(out.length?'\n':''),{headers:head,map:m,sig,tables:nT,cols:nC,guess});
   r.changes=r.changes.filter(c=>c[1]>0);return r;
 }
-return{convert,typeRows,genDDL,parseGrid,FIELDS,FLABEL,NAMES};
+
+/* ---------- 정의서 탭용: 타입 하나 변환, 엑셀 정의서 → 테이블 목록 ---------- */
+function convType(t,from,to,o){
+  const opt=Object.assign({intNumber:true,msN:true,myOpts:true},o||{});
+  const W=[],w=x=>{if(!W.includes(x))W.push(x);};
+  const ty=String(t||'').trim().toUpperCase().replace(/\s+/g,' ');
+  if(!ty||from===to)return[ty,''];
+  const T=parseTypeAt(ty),c=T&&canon(T,from,opt,w,x=>x.replace(/^'|'$/g,''));
+  if(!c)return[ty,'알 수 없는 타입이라 그대로 뒀어요'];
+  let out=render(c,to,opt,w)||ty;if(c.ident)out+=IDENT[to];
+  return[out,W.join(' ')];
+}
+function readDefinition(text){
+  const rows=parseGrid(text||'');const hs=[];rows.forEach((r,i)=>{if(isHeader(r))hs.push(i);});
+  if(!hs.length)return{tables:[],error:'헤더 행(컬럼명, 데이터타입 같은 제목 줄)을 못 찾았어요'};
+  const out=new Map();let sheet=null;
+  for(let k=0;k<hs.length;k++){
+    const h=hs[k],end=k+1<hs.length?hs[k+1]:rows.length,from0=k?hs[k-1]+1:0;
+    const m=assign(rows[h]);const has=f=>m[f]!=null&&m[f]>=0;const v=(r,f)=>has(f)?String(r[m[f]]??'').trim():'';
+    let bt=null,bc=null;
+    for(let i=h-1;i>=from0;i--){const r=rows[i];if(r[0]==='#SHEET'){sheet=r[1];break;}
+      if(bt==null){const x=labelVal(r,NSYN.table);if(x)bt=x;}if(bc==null){const x=labelVal(r,NSYN.tcmt);if(x)bc=x;}}
+    for(let i=from0;i<h;i++)if(rows[i][0]==='#SHEET')sheet=rows[i][1];
+    if(bt&&bc&&HAN.test(bt)&&!HAN.test(bc)){const t=bt;bt=bc;bc=t;}
+    let lastT=null;
+    for(let i=h+1;i<end;i++){
+      const r=rows[i];if(r[0]==='#SHEET'||labelVal(r,NSYN.table))continue;
+      const name=v(r,'col'),ty=v(r,'type');if(!name||!ty)continue;
+      const sp=splitSheet(sheet);
+      let tn=has('table')?(v(r,'table')||lastT):((sp&&sp.name)||bt||sheet||'TABLE_'+(k+1));lastT=tn;if(!tn)continue;
+      if(!out.has(tn))out.set(tn,{name:tn,comment:has('table')?(v(r,'tcmt')||''):(bc||(sp&&sp.cmt)||(sp&&bt&&bt!==sp.name?bt:'')||''),columns:[]});
+      const t=out.get(tn);if(!t.comment&&has('tcmt'))t.comment=v(r,'tcmt');
+      let base=ty.toUpperCase().replace(/\s+/g,' '),len=v(r,'len')||v(r,'prec'),scale=v(r,'scale');
+      const pm=/^([A-Z][A-Z0-9_ ]*?)\s*\(\s*([0-9A-Z]+)\s*(?:,\s*(\d+))?\s*(?:BYTE|CHAR)?\s*\)$/.exec(base);
+      if(pm){base=pm[1].trim();if(!len)len=pm[2];if(!scale&&pm[3])scale=pm[3];}
+      if(/,/.test(len)){const a=len.split(',');len=a[0].trim();if(!scale)scale=(a[1]||'').trim();}
+      const mark=x=>/^(Y|YES|O|V|●|○|◎|✓|✔|1|TRUE|PK|NN|NOT\s*NULL|필수)$/i.test(x);
+      const pkv=v(r,'pk'),isPk=!!pkv&&(mark(pkv)||/^\d+$/.test(pkv));
+      const nn=isPk||(v(r,'nn')&&mark(v(r,'nn')))||/^(N|NO|NOT\s*NULL|X|NN|FALSE|0)$/i.test(v(r,'nul'));
+      t.columns.push({no:t.columns.length+1,name,comment:v(r,'ccmt'),type:base,len,scale:scale==='0'?'':scale,nullable:!nn,pk:isPk,pkSeq:isPk?(/^\d+$/.test(pkv)?+pkv:t.columns.filter(c=>c.pk).length+1):0,default:v(r,'def'),auto:!!v(r,'ai')&&mark(v(r,'ai'))});
+    }
+  }
+  const tables=[...out.values()];
+  const all=tables.flatMap(t=>t.columns);
+  const hanC=all.filter(c=>HAN.test(c.name)).length,asciiCm=all.filter(c=>c.comment&&/^[A-Za-z_][\w$#]*$/.test(c.comment)).length;
+  if(all.length&&hanC>all.length/2&&asciiCm>all.length/2)for(const c of all){const x=c.name;c.name=c.comment;c.comment=x;}
+  return{tables};
+}
+
+return{convert,typeRows,genDDL,parseGrid,FIELDS,FLABEL,NAMES,convType,readDefinition};
 })();

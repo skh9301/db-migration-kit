@@ -22,13 +22,20 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .appnav a{color:var(--bg);opacity:.7;text-decoration:none;padding:12px 0;border-bottom:3px solid transparent}
 .appnav a[aria-current=page]{opacity:1;border-bottom-color:var(--acc)}
 .appnav a:hover{opacity:1}
+.appnav .navdl{margin-inline-start:auto;background:var(--acc);color:#fff;opacity:1;padding:7px 14px;border-radius:6px;border:0;font-weight:600}
+.appnav .navdl:hover{filter:brightness(1.1)}
+.webonly{display:none}html.web .webonly{display:block}
+.webnote{background:var(--accs,#eef3fb);border:1px solid var(--acc);border-radius:8px;padding:12px 16px;margin:0 0 16px;line-height:1.6}
+.webnote a.btn{margin-inline-start:8px}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html">DB 옮기기</a><a href="converter.html" aria-current="page">SQL 변환기</a></div></nav>
+<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html">DB 옮기기</a><a href="documents.html">산출물 정의서</a><a href="converter.html" aria-current="page">SQL 변환기</a></div></nav>
+<script src="nav.js"></script>
 
 <style>
 .top{padding-block:28px 18px}
@@ -487,7 +494,6 @@ run();
 </script>
 <script>
 /* GitHub Pages 등 웹에서 열렸을 때: 'DB 옮기기'는 프로그램 다운로드로 안내 */
-if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){const a=document.querySelector('.appnav a[href="index.html"]');if(a){a.href='https://github.com/skh9301/db-migration-kit/releases/latest';a.textContent='DB 옮기기 (프로그램 받기)';}const c=document.querySelector('.appnav a[aria-current]');if(c)c.href='./';}
 </script>
 </body>
 </html>

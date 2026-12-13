@@ -12,6 +12,11 @@ public interface SchemaReader {
     List<Model.TableDetail> details(Connection conn, String schema, List<String> tables) throws SQLException;
 
     static SchemaReader of(DbType type) {
-        return type.oracleFamily() ? new OracleReader() : new MariaDbReader();
+        return switch (type) {
+            case ORACLE, TIBERO -> new OracleReader();
+            case POSTGRES -> new PostgresReader();
+            case MSSQL -> new MssqlReader();
+            default -> new MariaDbReader();
+        };
     }
 }

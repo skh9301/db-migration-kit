@@ -81,26 +81,37 @@ textarea.ddl{width:100%;min-height:320px;border:1px solid var(--ln);border-radiu
 .appnav a{color:var(--bg);opacity:.7;text-decoration:none;padding:12px 0;border-bottom:3px solid transparent}
 .appnav a[aria-current=page]{opacity:1;border-bottom-color:var(--acc)}
 .appnav a:hover{opacity:1}
+.appnav .navdl{margin-inline-start:auto;background:var(--acc);color:#fff;opacity:1;padding:7px 14px;border-radius:6px;border:0;font-weight:600}
+.appnav .navdl:hover{filter:brightness(1.1)}
+.webonly{display:none}html.web .webonly{display:block}
+.webnote{background:var(--accs,#eef3fb);border:1px solid var(--acc);border-radius:8px;padding:12px 16px;margin:0 0 16px;line-height:1.6}
+.webnote a.btn{margin-inline-start:8px}
+
 footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
-<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html" aria-current="page">DB 옮기기</a><a href="converter.html">SQL 변환기</a></div></nav>
+<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html" aria-current="page">DB 옮기기</a><a href="documents.html">산출물 정의서</a><a href="converter.html">SQL 변환기</a></div></nav>
+<script src="nav.js"></script>
 <header class="wrap">
   <h1>DB 스키마 도구</h1>
   <p>DB에 접속해서 테이블을 찾고, 테이블 정의서 엑셀을 자동으로 만들어요. 조회만 하고 DB는 바꾸지 않아요. 이 화면은 내 PC(127.0.0.1)에서만 열려요.</p>
 </header>
 
 <main class="wrap">
+  <div class="webonly webnote"><b>DB 옮기기는 프로그램에서 써요.</b> DB에 직접 접속해서 테이블을 만들고 데이터를 옮기는 기능이라 웹 브라우저만으로는 안 돼요. 압축을 풀고 <b>DbSchemaTool.exe</b>를 실행하면 이 화면이 내 PC에서 열려요.
+    <a class="btn acc" href="https://github.com/skh9301/db-migration-kit/releases/latest/download/DbSchemaTool-offline.zip">프로그램 다운로드 (Windows)</a></div>
   <div class="steps" id="steps"><span class="on"><b>1</b>접속</span><span><b>2</b>테이블 고르기</span><span><b>3</b>정의서 엑셀</span><span><b>4</b>대상 DB로 옮기기</span></div>
 
   <section class="card">
     <h2>접속 정보</h2>
     <div class="body">
       <div class="seg" id="typeSeg" role="group" aria-label="DB 종류">
-        <button data-t="MARIADB" aria-pressed="true">MariaDB / MySQL</button>
-        <button data-t="ORACLE" aria-pressed="false">Oracle</button>
         <button data-t="TIBERO" aria-pressed="false">Tibero</button>
+        <button data-t="ORACLE" aria-pressed="false">Oracle</button>
+        <button data-t="MARIADB" aria-pressed="true">MariaDB / MySQL</button>
+        <button data-t="POSTGRES" aria-pressed="false">PostgreSQL</button>
+        <button data-t="MSSQL" aria-pressed="false">SQL Server</button>
       </div>
       <form class="grid" id="form" autocomplete="off">
         <label class="f">호스트 (IP)<input id="host" value="localhost"></label>
@@ -141,9 +152,11 @@ footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;co
     <div class="body">
       <p class="hint" style="margin-top:0">고른 테이블을 대상 DB 문법으로 바꿔서 테이블을 만들고, 원하면 데이터도 복사해요. 실행 전에 미리보기와 확인 단계가 있어요. <b>운영 DB에는 쓰지 마세요.</b></p>
       <div class="seg" id="tTypeSeg" role="group" aria-label="대상 DB 종류">
-        <button data-t="MARIADB" aria-pressed="false">MariaDB / MySQL</button>
-        <button data-t="ORACLE" aria-pressed="true">Oracle</button>
         <button data-t="TIBERO" aria-pressed="false">Tibero</button>
+        <button data-t="ORACLE" aria-pressed="true">Oracle</button>
+        <button data-t="MARIADB" aria-pressed="false">MariaDB / MySQL</button>
+        <button data-t="POSTGRES" aria-pressed="false">PostgreSQL</button>
+        <button data-t="MSSQL" aria-pressed="false">SQL Server</button>
       </div>
       <form class="grid" id="tform" autocomplete="off">
         <label class="f">호스트 (IP)<input id="t_host" value="localhost"></label>
@@ -184,9 +197,9 @@ footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;co
 {
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PORT={MARIADB:3306,ORACLE:1521,TIBERO:8629};
-const DBL={MARIADB:'Database',ORACLE:'서비스명',TIBERO:'DB 이름 (SID)'};
-const HINT={MARIADB:'스키마를 비우면 Database 이름을 써요.',ORACLE:'스키마를 비우면 접속 계정 이름을 써요. 다른 사람 테이블을 보려면 소유자(예: BANK)를 적으세요.',TIBERO:'Tibero JDBC 드라이버 jar를 프로젝트의 drivers 폴더에 넣어야 해요. 스키마를 비우면 접속 계정 이름을 써요.'};
+const PORT={MARIADB:3306,ORACLE:1521,TIBERO:8629,POSTGRES:5432,MSSQL:1433};
+const DBL={MARIADB:'Database',ORACLE:'서비스명',TIBERO:'DB 이름 (SID)',POSTGRES:'Database',MSSQL:'Database'};
+const HINT={MARIADB:'스키마를 비우면 Database 이름을 써요.',ORACLE:'스키마를 비우면 접속 계정 이름을 써요. 다른 사람 테이블을 보려면 소유자(예: BANK)를 적으세요.',TIBERO:'Tibero JDBC 드라이버 jar를 프로젝트의 drivers 폴더에 넣어야 해요. 스키마를 비우면 접속 계정 이름을 써요.',POSTGRES:'스키마를 비우면 public을 써요.',MSSQL:'스키마를 비우면 dbo를 써요. Windows 인증은 안 되고 SQL Server 계정으로 접속해요.'};
 let type='MARIADB',tables=[],sel=new Set(),cur=null,connInfo=null;
 try{const s=JSON.parse(localStorage.getItem('dbtool.conn')||'null');if(s){type=s.type||type;for(const k of ['host','port','database','schema','user'])if(s[k]!=null)$(k).value=s[k];}}catch(e){}
 function setType(t,keepPort){type=t;for(const b of document.querySelectorAll('#typeSeg button'))b.setAttribute('aria-pressed',b.dataset.t===t);
@@ -231,7 +244,8 @@ $('tbody').addEventListener('click',async e=>{if(e.target.matches('input'))retur
   }catch(err){$('cols').innerHTML=`<div class="empty">${esc(err.message)}</div>`;}
 });
 /* ---------- 4. 대상 DB로 옮기기 ---------- */
-const DIA={MARIADB:'my',ORACLE:'ora',TIBERO:'ora'};
+const DIA={MARIADB:'my',ORACLE:'ora',TIBERO:'ora',POSTGRES:'pg',MSSQL:'ms'};
+const DBN={MARIADB:'MariaDB',ORACLE:'Oracle',TIBERO:'Tibero',POSTGRES:'PostgreSQL',MSSQL:'SQL Server'};
 let tType='ORACLE',tInfo=null;
 function setTType(t,keep){tType=t;for(const b of document.querySelectorAll('#tTypeSeg button'))b.setAttribute('aria-pressed',b.dataset.t===t);if(!keep)$('t_port').value=PORT[t];$('tDbLabel').textContent=DBL[t];}
 try{const s=JSON.parse(localStorage.getItem('dbtool.target')||'null');if(s){for(const k of ['host','port','database','schema','user'])if(s[k]!=null)$('t_'+k).value=s[k];setTType(s.type||'ORACLE',true);}else setTType('ORACLE',true);}catch(e){setTType('ORACLE',true);}
@@ -253,7 +267,7 @@ $('ddlBtn').addEventListener('click',async()=>{
     const r=Engine.genDDL(toGrid(details),DIA[connInfo.type],DIA[tType],{intNumber:true,myOpts:true,msN:true,lower:false,sheetName:false});
     $('ddl').value=r.out;
     $('ddlWarn').innerHTML=r.warns.map(([w,n])=>`<li>${esc(w)}${n>1?' ×'+n:''}</li>`).join('');
-    status($('ddlStatus'),`테이블 ${r.info.tables||0}개 · 컬럼 ${r.info.cols||0}개 → ${tType==='MARIADB'?'MariaDB':tType==='TIBERO'?'Tibero':'Oracle'} DDL`,'ok');
+    status($('ddlStatus'),`테이블 ${r.info.tables||0}개 · 컬럼 ${r.info.cols||0}개 → ${DBN[tType]} DDL`,'ok');
     $('runBtn').disabled=!tInfo;step(4);
   }catch(err){status($('ddlStatus'),err.message,'err');}
 });
@@ -285,6 +299,8 @@ $('runBtn').addEventListener('click',async()=>{
       $('runResult').innerHTML=html;}
     if(doCopy){status($('runStatus'),'데이터 복사 중… (테이블이 크면 오래 걸려요)');
       const rs=await (await api('copy',{source:connInfo,target:t,tables:[...sel],deleteFirst:del,batchSize:1000,maxRows:max})).json();
+      // 산출물 정의서 탭의 '이행 검증 결과서'가 이 결과를 써요 (비밀번호는 안 남겨요)
+      try{const k=c=>[c.type,c.host,c.database,(c.schema||'')].join('|');localStorage.setItem('dbtool.lastRun',JSON.stringify({at:Date.now(),srcKey:k(connInfo),src:`${DBN[connInfo.type]} ${connInfo.host}/${connInfo.database}${connInfo.schema?' ('+connInfo.schema+')':''}`,tgt:`${DBN[t.type]} ${t.host}/${t.database}${t.schema?' ('+t.schema+')':''}`,copy:rs}));}catch(e){}
       const bad=rs.filter(x=>!x.ok).length;
       html+=`<div class="sub">데이터 복사 · 성공 ${rs.length-bad} / 실패 ${bad}</div><table class="res"><thead><tr><th>테이블</th><th style="text-align:end">원본 건수</th><th style="text-align:end">넣은 건수</th><th>결과</th></tr></thead><tbody>${rs.map(x=>`<tr><td><code>${esc(x.table)}</code></td><td class="n">${fmt(x.sourceRows)}</td><td class="n">${fmt(x.inserted)}</td><td class="${x.ok?'ok':'bad'}">${esc(x.message)}${x.skippedColumns&&x.skippedColumns.length?' · 건너뛴 컬럼: '+esc(x.skippedColumns.join(', ')):''}</td></tr>`).join('')}</tbody></table>`;
       $('runResult').innerHTML=html;}

@@ -129,8 +129,9 @@ public class MigrationService {
                         for (int k = 0; k < idx.size(); k++) {
                             int i = idx.get(k);
                             Object v = read(rs, i, md.getColumnType(i));
-                            if (v == null) ps.setNull(k + 1, dstTypes.getOrDefault(names.get(k), Types.VARCHAR));
-                            else ps.setObject(k + 1, v);
+                            int dt = dstTypes.getOrDefault(names.get(k), Types.VARCHAR);
+                            if (v == null) ps.setNull(k + 1, dt);
+                            else ps.setObject(k + 1, fit(v, dt));
                         }
                         ps.addBatch();
                         if (++pending >= batch) {
@@ -171,6 +172,18 @@ public class MigrationService {
         return v;
     }
 
+    /** 대상 컬럼 타입에 맞게 살짝 바꿔요 (예: 0/1 → PostgreSQL BOOLEAN, 숫자 → 문자 컬럼) */
+    private static Object fit(Object v, int dstType) {
+        if ((dstType == Types.BOOLEAN || dstType == Types.BIT) && v instanceof Number n) return n.intValue() != 0;
+        if ((dstType == Types.BOOLEAN || dstType == Types.BIT) && v instanceof String s) return s.equals("1") || s.equalsIgnoreCase("Y") || s.equalsIgnoreCase("true");
+        if ((dstType == Types.VARCHAR || dstType == Types.CHAR || dstType == Types.NVARCHAR || dstType == Types.NCHAR) && !(v instanceof String)) {
+            if (v instanceof BigDecimal b) return b.toPlainString();
+            if (v instanceof Boolean b) return b ? "1" : "0";
+            if (!(v instanceof byte[])) return String.valueOf(v);
+        }
+        return v;
+    }
+
     private static long sum(int[] counts, int pending) {
         long n = 0;
         for (int c : counts) n += c >= 0 ? c : 0;
@@ -186,12 +199,12 @@ public class MigrationService {
         return m;
     }
 
-    private static String catalog(DbType t, String schema) { return t == DbType.MARIADB ? schema : null; }
+    private static String catalog(DbType t, String schema) { return t.metaCatalog(schema); }
 
-    private static String schema(DbType t, String schema) { return t == DbType.MARIADB ? null : schema.toUpperCase(Locale.ROOT); }
+    private static String schema(DbType t, String schema) { return t.metaSchema(schema); }
 
     private static String qualified(DbType t, String schema, String table) {
-        return t.quote(t == DbType.MARIADB ? schema : schema.toUpperCase(Locale.ROOT)) + "." + t.quote(table);
+        return t.quote(t.normSchema(schema)) + "." + t.quote(table);
     }
 
     private static String preview(String sql) {
