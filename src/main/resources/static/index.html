@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DB 옮기기 · DB 마이그레이션 도구</title>
+
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--pan:light-dark(#f7f7f8,#1c1e21);--ink:light-dark(#0b0b0c,#ededee);--mut:light-dark(#5a5e65,#9da2aa);--ln:light-dark(#c4c7cc,#30333a);--acc:#ff4f00;--accs:light-dark(#ffe2d4,#3b1d0f);--code:light-dark(#fff,#101113);--ok:light-dark(#0b7a3b,#4cc27f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+h1,h2{font-weight:600;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+header{padding-block:26px 16px}
+header h1{font-size:clamp(30px,4.5vw,44px);letter-spacing:-.02em}
+header p{margin:8px 0 0;color:var(--mut);max-width:70ch}
+.steps{display:flex;gap:0;border-top:2px solid var(--ink);margin-bottom:18px}
+.steps span{flex:1;padding:10px 0;font-size:14px;color:var(--mut);border-bottom:3px solid transparent}
+.steps span b{font-weight:600;color:var(--ink);margin-inline-end:6px}
+.steps span.on{border-bottom-color:var(--acc);color:var(--ink)}
+.card{background:var(--pan);border:1px solid var(--ln);border-radius:6px;margin-bottom:16px}
+.card>h2{font-size:18px;padding:14px 16px;border-bottom:1px solid var(--ln)}
+.body{padding:16px}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden;margin-bottom:14px}
+.seg button{min-height:44px;padding:6px 18px;border:0;background:var(--pan);font-weight:500}
+.seg button+button{border-inline-start:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+label.f input{min-height:44px;padding:8px 10px;font-size:16px;border:1px solid var(--ln);border-radius:4px;background:var(--code);color:var(--ink)}
+label.f input:focus{border-color:var(--ink);outline:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{min-height:44px;padding:8px 18px;border:1px solid var(--ink);border-radius:22px;background:var(--ink);color:var(--bg);font-weight:500}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ln)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:14px;color:var(--mut)}
+.status.ok{color:var(--ok);font-weight:500}
+.status.err{color:var(--acc);font-weight:500}
+.hint{font-size:13px;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--ln)}
+.tools input[type=search]{flex:1;min-width:160px;min-height:40px;padding:6px 10px;border:1px solid var(--ln);border-radius:4px;background:var(--code);font-size:16px}
+.list{max-height:520px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{position:sticky;top:0;background:var(--pan);font-weight:500;color:var(--mut);font-size:13px;z-index:1}
+td.n{text-align:end;font-variant-numeric:tabular-nums;color:var(--mut)}
+tr.t{cursor:pointer}
+tr.t:hover td{background:var(--code)}
+tr.t.cur td{background:var(--accs)}
+td code,.mono{font-family:"Geist Mono",ui-monospace,Consolas,monospace;font-size:13px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.pk{display:inline-block;padding:0 6px;border-radius:3px;background:var(--acc);color:#fff;font-size:11px;font-weight:600}
+.empty{padding:24px 16px;color:var(--mut);font-size:14px}
+.next{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 16px;border-top:1px solid var(--ln);background:var(--code);border-radius:0 0 6px 6px}
+.next b{font-weight:600}
+a{color:var(--acc)}
+textarea.ddl{width:100%;min-height:320px;border:1px solid var(--ln);border-radius:4px;padding:12px;background:var(--code);color:var(--ink);font:13px/1.55 "Geist Mono",ui-monospace,Consolas,monospace;resize:vertical;white-space:pre}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px;font-size:14px}
+.opts label{display:inline-flex;gap:8px;align-items:center}
+.opts input[type=number]{width:110px;min-height:36px;padding:4px 8px;border:1px solid var(--ln);border-radius:4px;background:var(--code);color:var(--ink)}
+.warn{margin:10px 0 0;padding:0;list-style:none}
+.warn li{padding:8px 12px;margin-bottom:6px;background:var(--accs);border-inline-start:4px solid var(--acc);border-radius:2px;font-size:13px}
+.res td.ok{color:var(--ok);font-weight:500}.res td.bad{color:var(--acc);font-weight:500}
+.sub{font-size:15px;font-weight:600;margin:20px 0 8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.mbox{background:var(--pan);border-radius:8px;border-top:5px solid var(--acc);padding:22px;max-width:520px;width:100%}
+.mbox h3{margin:0 0 8px;font-size:19px}.mbox p{margin:0 0 10px;color:var(--mut);overflow-wrap:anywhere}
+.mbox .row{justify-content:flex-end}
+[hidden]{display:none!important}
+.appnav{background:var(--ink);color:var(--bg)}
+.appnav .wrap{display:flex;gap:6px 22px;align-items:center;min-height:48px;flex-wrap:wrap}
+.appnav b{font-weight:600;margin-inline-end:10px}
+.appnav a{color:var(--bg);opacity:.7;text-decoration:none;padding:12px 0;border-bottom:3px solid transparent}
+.appnav a[aria-current=page]{opacity:1;border-bottom-color:var(--acc)}
+.appnav a:hover{opacity:1}
+footer{border-top:2px solid var(--ink);padding-block:14px 40px;font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html" aria-current="page">DB 옮기기</a><a href="converter.html">SQL 변환기</a></div></nav>
+<header class="wrap">
+  <h1>DB 스키마 도구</h1>
+  <p>DB에 접속해서 테이블을 찾고, 테이블 정의서 엑셀을 자동으로 만들어요. 조회만 하고 DB는 바꾸지 않아요. 이 화면은 내 PC(127.0.0.1)에서만 열려요.</p>
+</header>
+
+<main class="wrap">
+  <div class="steps" id="steps"><span class="on"><b>1</b>접속</span><span><b>2</b>테이블 고르기</span><span><b>3</b>정의서 엑셀</span><span><b>4</b>대상 DB로 옮기기</span></div>
+
+  <section class="card">
+    <h2>접속 정보</h2>
+    <div class="body">
+      <div class="seg" id="typeSeg" role="group" aria-label="DB 종류">
+        <button data-t="MARIADB" aria-pressed="true">MariaDB / MySQL</button>
+        <button data-t="ORACLE" aria-pressed="false">Oracle</button>
+        <button data-t="TIBERO" aria-pressed="false">Tibero</button>
+      </div>
+      <form class="grid" id="form" autocomplete="off">
+        <label class="f">호스트 (IP)<input id="host" value="localhost"></label>
+        <label class="f">포트<input id="port" inputmode="numeric" value="3306"></label>
+        <label class="f"><span id="dbLabel">Database</span><input id="database" placeholder="예: test"></label>
+        <label class="f">스키마 (비우면 자동)<input id="schema" placeholder=""></label>
+        <label class="f">계정<input id="user" value="root"></label>
+        <label class="f">비밀번호<input id="password" type="password" autocomplete="current-password"></label>
+      </form>
+      <div class="row">
+        <button class="btn" id="connectBtn">접속하고 테이블 불러오기</button>
+        <span class="status" id="connStatus" aria-live="polite">비밀번호는 저장하지 않아요.</span>
+      </div>
+      <p class="hint" id="typeHint"></p>
+    </div>
+  </section>
+
+  <section class="two" id="pick" hidden>
+    <div class="card">
+      <h2 id="tableTitle">테이블</h2>
+      <div class="tools">
+        <input type="search" id="filter" placeholder="테이블 이름이나 설명으로 찾기" aria-label="테이블 찾기">
+        <label class="hint"><input type="checkbox" id="all" checked> 전체 선택</label>
+      </div>
+      <div class="list"><table><thead><tr><th style="width:36px"></th><th>테이블</th><th>설명</th><th style="text-align:end">건수(추정)</th><th style="text-align:end">MB</th></tr></thead><tbody id="tbody"></tbody></table></div>
+      <div class="next">
+        <button class="btn acc" id="excelBtn">정의서 엑셀 만들기</button>
+        <span class="status" id="excelStatus" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="colTitle">컬럼 미리보기</h2>
+      <div class="list" id="cols"><div class="empty">왼쪽에서 테이블 이름을 누르면 컬럼이 보여요.</div></div>
+    </div>
+  </section>
+  <section class="card" id="move" hidden>
+    <h2>대상 DB로 옮기기</h2>
+    <div class="body">
+      <p class="hint" style="margin-top:0">고른 테이블을 대상 DB 문법으로 바꿔서 테이블을 만들고, 원하면 데이터도 복사해요. 실행 전에 미리보기와 확인 단계가 있어요. <b>운영 DB에는 쓰지 마세요.</b></p>
+      <div class="seg" id="tTypeSeg" role="group" aria-label="대상 DB 종류">
+        <button data-t="MARIADB" aria-pressed="false">MariaDB / MySQL</button>
+        <button data-t="ORACLE" aria-pressed="true">Oracle</button>
+        <button data-t="TIBERO" aria-pressed="false">Tibero</button>
+      </div>
+      <form class="grid" id="tform" autocomplete="off">
+        <label class="f">호스트 (IP)<input id="t_host" value="localhost"></label>
+        <label class="f">포트<input id="t_port" inputmode="numeric" value="1521"></label>
+        <label class="f"><span id="tDbLabel">서비스명</span><input id="t_database" placeholder="예: FREEPDB1"></label>
+        <label class="f">스키마 (비우면 자동)<input id="t_schema"></label>
+        <label class="f">계정<input id="t_user"></label>
+        <label class="f">비밀번호<input id="t_password" type="password" autocomplete="new-password"></label>
+      </form>
+      <div class="row">
+        <button class="btn ghost" id="tTestFill" type="button">테스트용 Oracle 값 채우기</button>
+        <button class="btn" id="tConnectBtn" type="button">대상 접속 확인</button>
+        <span class="status" id="tStatus" aria-live="polite"></span>
+      </div>
+
+      <div class="sub">1) 변환된 DDL 미리보기</div>
+      <div class="row" style="margin-top:0"><button class="btn" id="ddlBtn" type="button">DDL 만들기</button><span class="status" id="ddlStatus"></span></div>
+      <ul class="warn" id="ddlWarn"></ul>
+      <textarea class="ddl" id="ddl" spellcheck="false" aria-label="실행할 DDL" placeholder="'DDL 만들기'를 누르면 여기에 대상 DB용 CREATE TABLE이 나와요. 직접 고쳐도 돼요."></textarea>
+
+      <div class="sub">2) 실행</div>
+      <div class="opts">
+        <label><input type="checkbox" id="optDdl" checked> 테이블 만들기 (위 DDL 실행)</label>
+        <label><input type="checkbox" id="optCopy" checked> 데이터 복사</label>
+        <label>최대 행 수 <input type="number" id="optMax" min="0" value="0"> <span class="hint">0 = 전체</span></label>
+        <label><input type="checkbox" id="optDelete"> 복사 전에 대상 테이블 비우기</label>
+      </div>
+      <div class="row"><button class="btn acc" id="runBtn" type="button" disabled>대상 DB에 실행</button><span class="status" id="runStatus" aria-live="polite"></span></div>
+      <div id="runResult"></div>
+    </div>
+  </section>
+</main>
+<div class="modal" id="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="mT"><h3 id="mT">대상 DB에 실행할까요?</h3><div id="mBody"></div><div class="row"><button class="btn ghost" id="mNo" type="button">취소</button><button class="btn acc" id="mYes" type="button">실행</button></div></div></div>
+<footer class="wrap">쿼리(MyBatis XML, Java 안의 SQL)를 바꾸거나 DB 접속 없이 정의서 엑셀·DDL 파일만 있을 때는 위의 <a href="converter.html">SQL 변환기</a>를 쓰세요. 같은 변환 엔진이에요.</footer>
+
+<script src="engine.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PORT={MARIADB:3306,ORACLE:1521,TIBERO:8629};
+const DBL={MARIADB:'Database',ORACLE:'서비스명',TIBERO:'DB 이름 (SID)'};
+const HINT={MARIADB:'스키마를 비우면 Database 이름을 써요.',ORACLE:'스키마를 비우면 접속 계정 이름을 써요. 다른 사람 테이블을 보려면 소유자(예: BANK)를 적으세요.',TIBERO:'Tibero JDBC 드라이버 jar를 프로젝트의 drivers 폴더에 넣어야 해요. 스키마를 비우면 접속 계정 이름을 써요.'};
+let type='MARIADB',tables=[],sel=new Set(),cur=null,connInfo=null;
+try{const s=JSON.parse(localStorage.getItem('dbtool.conn')||'null');if(s){type=s.type||type;for(const k of ['host','port','database','schema','user'])if(s[k]!=null)$(k).value=s[k];}}catch(e){}
+function setType(t,keepPort){type=t;for(const b of document.querySelectorAll('#typeSeg button'))b.setAttribute('aria-pressed',b.dataset.t===t);
+  if(!keepPort)$('port').value=PORT[t];$('dbLabel').textContent=DBL[t];$('typeHint').textContent=HINT[t];}
+setType(type,true);
+$('typeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setType(b.dataset.t,false);});
+const info=()=>({type,host:$('host').value.trim(),port:+$('port').value||null,database:$('database').value.trim(),schema:$('schema').value.trim(),user:$('user').value.trim(),password:$('password').value});
+const step=n=>document.querySelectorAll('#steps span').forEach((s,i)=>s.classList.toggle('on',i<n));
+async function api(path,body){const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let j={};try{j=await r.json();}catch(e){}throw new Error((j.message||('HTTP '+r.status))+(j.hint?' — '+j.hint:''));}return r;}
+const status=(el,msg,cls)=>{el.textContent=msg;el.className='status'+(cls?' '+cls:'');};
+$('form').addEventListener('submit',e=>{e.preventDefault();$('connectBtn').click();});
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('connectBtn').click();});
+$('connectBtn').addEventListener('click',async()=>{
+  const c=info();if(!c.database){status($('connStatus'),DBL[type]+'을(를) 적어주세요','err');$('database').focus();return;}
+  try{localStorage.setItem('dbtool.conn',JSON.stringify({...c,password:undefined}));}catch(e){}
+  $('connectBtn').disabled=true;status($('connStatus'),'접속 중…');
+  try{const j=await (await api('tables',c)).json();connInfo=c;tables=j.tables;sel=new Set(tables.map(t=>t.name));
+    status($('connStatus'),`접속됨 · ${j.db.product} ${j.db.version} · 스키마 ${j.db.schema} · 테이블 ${tables.length}개`,'ok');
+    $('pick').hidden=false;$('move').hidden=false;$('all').checked=true;cur=null;renderTables();step(2);
+    $('cols').innerHTML='<div class="empty">왼쪽에서 테이블 이름을 누르면 컬럼이 보여요.</div>';$('colTitle').textContent='컬럼 미리보기';
+  }catch(err){status($('connStatus'),err.message,'err');}
+  finally{$('connectBtn').disabled=false;}
+});
+const fmt=n=>n==null?'':Number(n).toLocaleString('ko-KR');
+function renderTables(){
+  const q=$('filter').value.trim().toLowerCase();
+  const list=tables.filter(t=>!q||t.name.toLowerCase().includes(q)||(t.comment||'').toLowerCase().includes(q));
+  $('tbody').innerHTML=list.length?list.map(t=>`<tr class="t${cur===t.name?' cur':''}" data-n="${esc(t.name)}"><td><input type="checkbox" data-c="${esc(t.name)}" ${sel.has(t.name)?'checked':''} aria-label="${esc(t.name)} 선택"></td><td><code>${esc(t.name)}</code></td><td>${esc(t.comment)}</td><td class="n">${fmt(t.rows)}</td><td class="n">${t.sizeMb==null?'':esc(t.sizeMb)}</td></tr>`).join('')
+    :`<tr><td colspan="5" class="empty">${tables.length?'찾는 테이블이 없어요.':'이 스키마에 테이블이 없어요. 스키마 이름을 확인하세요.'}</td></tr>`;
+  $('tableTitle').textContent=`테이블 ${sel.size} / ${tables.length}개 선택`;
+  $('excelBtn').disabled=!sel.size;
+}
+$('filter').addEventListener('input',renderTables);
+$('all').addEventListener('change',e=>{sel=e.target.checked?new Set(tables.map(t=>t.name)):new Set();renderTables();});
+$('tbody').addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;e.target.checked?sel.add(c):sel.delete(c);renderTables();});
+$('tbody').addEventListener('click',async e=>{if(e.target.matches('input'))return;const tr=e.target.closest('tr[data-n]');if(!tr)return;cur=tr.dataset.n;renderTables();
+  $('colTitle').textContent=cur;$('cols').innerHTML='<div class="empty">불러오는 중…</div>';
+  try{const j=await (await api('columns',{conn:connInfo,tables:[cur]})).json();const t=j[0];
+    $('colTitle').textContent=`${cur}${t&&t.table.comment?' · '+t.table.comment:''}`;
+    $('cols').innerHTML=t&&t.columns.length?`<table><thead><tr><th>컬럼</th><th>설명</th><th>타입</th><th>NULL</th><th>기본값</th></tr></thead><tbody>${t.columns.map(c=>`<tr><td><code>${esc(c.name)}</code> ${c.pk?'<span class="pk">PK</span>':''}</td><td>${esc(c.comment)}</td><td class="mono">${esc(c.dataType)}${c.length?'('+esc(c.length)+(c.scale?','+esc(c.scale):'')+')':''}${c.autoIncrement?' <span class="hint">AUTO</span>':''}</td><td>${c.nullable?'Y':'N'}</td><td class="mono">${esc(c.defaultValue)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">컬럼이 없어요.</div>';
+  }catch(err){$('cols').innerHTML=`<div class="empty">${esc(err.message)}</div>`;}
+});
+/* ---------- 4. 대상 DB로 옮기기 ---------- */
+const DIA={MARIADB:'my',ORACLE:'ora',TIBERO:'ora'};
+let tType='ORACLE',tInfo=null;
+function setTType(t,keep){tType=t;for(const b of document.querySelectorAll('#tTypeSeg button'))b.setAttribute('aria-pressed',b.dataset.t===t);if(!keep)$('t_port').value=PORT[t];$('tDbLabel').textContent=DBL[t];}
+try{const s=JSON.parse(localStorage.getItem('dbtool.target')||'null');if(s){for(const k of ['host','port','database','schema','user'])if(s[k]!=null)$('t_'+k).value=s[k];setTType(s.type||'ORACLE',true);}else setTType('ORACLE',true);}catch(e){setTType('ORACLE',true);}
+$('tTypeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setTType(b.dataset.t,false);tInfo=null;$('runBtn').disabled=true;}});
+const tinfo=()=>({type:tType,host:$('t_host').value.trim(),port:+$('t_port').value||null,database:$('t_database').value.trim(),schema:$('t_schema').value.trim(),user:$('t_user').value.trim(),password:$('t_password').value});
+$('tTestFill').addEventListener('click',()=>{setTType('ORACLE',false);$('t_host').value='localhost';$('t_port').value='1521';$('t_database').value='FREEPDB1';$('t_schema').value='';$('t_user').value='mig';$('t_password').value='mig';status($('tStatus'),'test-db 폴더의 run-oracle-test.bat 으로 띄운 테스트 Oracle 값이에요.');});
+$('tConnectBtn').addEventListener('click',async()=>{const c=tinfo();if(!c.database){status($('tStatus'),DBL[tType]+'을(를) 적어주세요','err');return;}
+  try{localStorage.setItem('dbtool.target',JSON.stringify({...c,password:undefined}));}catch(e){}
+  status($('tStatus'),'접속 중…');
+  try{const j=await (await api('connect',c)).json();tInfo=c;status($('tStatus'),`접속됨 · ${j.product} ${j.version} · 스키마 ${j.schema}`,'ok');$('runBtn').disabled=!$('ddl').value.trim();}
+  catch(err){tInfo=null;status($('tStatus'),err.message,'err');$('runBtn').disabled=true;}});
+const HEAD=['테이블명','테이블설명','No','컬럼ID','컬럼한글명','데이터타입','길이','소수','NULL','PK','기본값','자동증가'];
+const cell=x=>String(x??'').replace(/[\t\r\n]+/g,' ');
+function toGrid(details){const rows=[HEAD.join('\t')];for(const d of details)for(const c of d.columns)rows.push([d.table.name,d.table.comment,c.no,c.name,c.comment,c.dataType,c.length,c.scale,c.nullable?'Y':'N',c.pk?'Y':'',c.defaultValue,c.autoIncrement?'Y':''].map(cell).join('\t'));return rows.join('\n');}
+$('ddlBtn').addEventListener('click',async()=>{
+  if(!sel.size){status($('ddlStatus'),'위에서 테이블을 하나 이상 고르세요','err');return;}
+  status($('ddlStatus'),'컬럼 정보 읽는 중…');$('ddlWarn').innerHTML='';
+  try{const details=await (await api('columns',{conn:connInfo,tables:[...sel]})).json();
+    const r=Engine.genDDL(toGrid(details),DIA[connInfo.type],DIA[tType],{intNumber:true,myOpts:true,msN:true,lower:false,sheetName:false});
+    $('ddl').value=r.out;
+    $('ddlWarn').innerHTML=r.warns.map(([w,n])=>`<li>${esc(w)}${n>1?' ×'+n:''}</li>`).join('');
+    status($('ddlStatus'),`테이블 ${r.info.tables||0}개 · 컬럼 ${r.info.cols||0}개 → ${tType==='MARIADB'?'MariaDB':tType==='TIBERO'?'Tibero':'Oracle'} DDL`,'ok');
+    $('runBtn').disabled=!tInfo;step(4);
+  }catch(err){status($('ddlStatus'),err.message,'err');}
+});
+$('ddl').addEventListener('input',()=>{$('runBtn').disabled=!tInfo||!$('ddl').value.trim();});
+/** 세미콜론으로 문장 나누기 (따옴표 안의 ; 는 무시) */
+function splitSql(t){const out=[];let cur='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(!q&&c==='-'&&t[i+1]==='-'){const j=t.indexOf('\n',i);i=j<0?t.length:j;cur+='\n';continue;}
+  if(c==="'")q=!q;if(c===';'&&!q){out.push(cur);cur='';continue;}cur+=c;}
+  out.push(cur);return out.map(x=>x.trim()).filter(x=>x.replace(/\/\*[\s\S]*?\*\//g,'').trim());}
+const ask=html=>new Promise(res=>{$('mBody').innerHTML=html;$('modal').hidden=false;$('mNo').focus();
+  const done=v=>{$('modal').hidden=true;$('mYes').onclick=$('mNo').onclick=null;res(v);};$('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false);});
+$('modal').addEventListener('keydown',e=>{if(e.key==='Escape')$('mNo').click();});
+$('runBtn').addEventListener('click',async()=>{
+  const doDdl=$('optDdl').checked,doCopy=$('optCopy').checked,del=$('optDelete').checked,max=+$('optMax').value||0;
+  const stmts=doDdl?splitSql($('ddl').value):[];
+  if(!doDdl&&!doCopy){status($('runStatus'),'실행할 작업을 하나 이상 고르세요','err');return;}
+  const t=tinfo();
+  const ok=await ask(`<p><b>대상</b>: ${esc(tType)} · ${esc(t.host)}:${esc(t.port||'')} / ${esc(t.database)} (계정 ${esc(t.user)})</p>`+
+    (doDdl?`<p>DDL 문장 <b>${stmts.length}</b>개를 실행해요. CREATE·ALTER는 되돌릴 수 없어요.</p>`:'')+
+    (doCopy?`<p>테이블 <b>${sel.size}</b>개의 데이터를 복사해요${max?` (테이블마다 최대 ${max}건)`:''}.${del?' <b>복사 전에 대상 테이블의 기존 데이터를 지워요.</b>':''}</p>`:'')+
+    `<p>운영 DB가 아닌지 다시 확인하세요.</p>`);
+  if(!ok)return;
+  const b=$('runBtn');b.disabled=true;let html='';
+  try{
+    if(doDdl){status($('runStatus'),'테이블 만드는 중…');
+      const rs=await (await api('execute',{target:t,statements:stmts})).json();
+      const bad=rs.filter(x=>!x.ok).length;
+      html+=`<div class="sub">테이블 만들기 · 성공 ${rs.length-bad} / 실패 ${bad}</div><table class="res"><thead><tr><th>#</th><th>SQL</th><th>결과</th></tr></thead><tbody>${rs.map(x=>`<tr><td class="n">${x.no}</td><td class="mono">${esc(x.sql)}</td><td class="${x.ok?'ok':'bad'}">${esc(x.message)}</td></tr>`).join('')}</tbody></table>`;
+      $('runResult').innerHTML=html;}
+    if(doCopy){status($('runStatus'),'데이터 복사 중… (테이블이 크면 오래 걸려요)');
+      const rs=await (await api('copy',{source:connInfo,target:t,tables:[...sel],deleteFirst:del,batchSize:1000,maxRows:max})).json();
+      const bad=rs.filter(x=>!x.ok).length;
+      html+=`<div class="sub">데이터 복사 · 성공 ${rs.length-bad} / 실패 ${bad}</div><table class="res"><thead><tr><th>테이블</th><th style="text-align:end">원본 건수</th><th style="text-align:end">넣은 건수</th><th>결과</th></tr></thead><tbody>${rs.map(x=>`<tr><td><code>${esc(x.table)}</code></td><td class="n">${fmt(x.sourceRows)}</td><td class="n">${fmt(x.inserted)}</td><td class="${x.ok?'ok':'bad'}">${esc(x.message)}${x.skippedColumns&&x.skippedColumns.length?' · 건너뛴 컬럼: '+esc(x.skippedColumns.join(', ')):''}</td></tr>`).join('')}</tbody></table>`;
+      $('runResult').innerHTML=html;}
+    status($('runStatus'),'끝났어요. 아래 결과를 확인하세요.','ok');
+  }catch(err){status($('runStatus'),err.message,'err');$('runResult').innerHTML=html;}
+  finally{b.disabled=false;}
+});
+
+$('excelBtn').addEventListener('click',async()=>{
+  const b=$('excelBtn');b.disabled=true;status($('excelStatus'),`테이블 ${sel.size}개 정의서 만드는 중…`);
+  try{const r=await api('definition',{conn:connInfo,tables:[...sel]});const blob=await r.blob();
+    const cd=r.headers.get('Content-Disposition')||'';const m=/filename\*=UTF-8''([^;]+)/i.exec(cd);const fn=m?decodeURIComponent(m[1]):'테이블정의서.xlsx';
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    status($('excelStatus'),`${fn} 받았어요`,'ok');step(3);
+  }catch(err){status($('excelStatus'),err.message,'err');}
+  finally{b.disabled=!sel.size;}
+});
+}
+</script>
+</body>
+</html>

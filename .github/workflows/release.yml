@@ -1,0 +1,55 @@
+name: Release (Windows exe)
+
+# v로 시작하는 태그(예: v0.1.0)를 올리면 Windows에서 exe를 만들어 Releases에 올려요.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build jar
+        run: mvn -B -q -DskipTests package
+
+      - name: Package exe with Java runtime (jpackage)
+        run: |
+          New-Item -ItemType Directory -Force build/input | Out-Null
+          Copy-Item target/db-schema-tool.jar build/input/
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          if ($ver -notmatch '^\d+(\.\d+){0,2}$') { $ver = '0.1.0' }
+          jpackage --type app-image --name DbSchemaTool --app-version $ver --vendor Pange `
+            --input build/input --main-jar db-schema-tool.jar --dest dist `
+            --win-console --java-options "-Dfile.encoding=UTF-8"
+          Copy-Item -Recurse drivers dist/DbSchemaTool/drivers
+          Copy-Item *.txt dist/DbSchemaTool/
+          Compress-Archive -Path dist/DbSchemaTool -DestinationPath dist/DbSchemaTool-offline.zip
+
+      - name: Upload to Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/DbSchemaTool-offline.zip
+          generate_release_notes: true
+
+      - name: Upload as workflow artifact (manual run)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: DbSchemaTool-offline
+          path: dist/DbSchemaTool-offline.zip

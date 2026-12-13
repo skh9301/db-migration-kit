@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQL 변환기 · DB 마이그레이션 도구</title>
+<meta name="claude:search" content="Oracle·Tibero, MariaDB·MySQL, PostgreSQL, SQL Server 사이에서 SQL과 DDL을 바꿔주는 변환 도구. 출발 DB와 도착 DB를 고르고 쿼리나 CREATE TABLE, MyBatis XML을 붙여넣으면 컬럼 타입, 날짜 함수, NVL·DECODE, ROWNUM 페이징, 시퀀스 문법을 변환하고, 엑셀 테이블 정의서(xlsx 또는 붙여넣기)에서 CREATE TABLE과 컬럼 주석을 만들어 주며 직접 확인할 부분은 TODO로 표시한다. 알루미늄 계기판 느낌의 두 칸 편집기와 타입 매핑표로 된 DB 마이그레이션 SQL 컨버터.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--pan:light-dark(#f7f7f8,#1c1e21);--ink:light-dark(#0b0b0c,#ededee);--mut:light-dark(#5a5e65,#9da2aa);--ln:light-dark(#c4c7cc,#30333a);--acc:#ff4f00;--accs:light-dark(#ffe2d4,#3b1d0f);--code:light-dark(#ffffff,#101113)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-weight:600;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.appnav{background:var(--ink);color:var(--bg)}
+.appnav .wrap{display:flex;gap:6px 22px;align-items:center;min-height:48px;flex-wrap:wrap}
+.appnav b{font-weight:600;margin-inline-end:10px}
+.appnav a{color:var(--bg);opacity:.7;text-decoration:none;padding:12px 0;border-bottom:3px solid transparent}
+.appnav a[aria-current=page]{opacity:1;border-bottom-color:var(--acc)}
+.appnav a:hover{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="appnav"><div class="wrap"><b>DB 마이그레이션 도구</b><a href="index.html">DB 옮기기</a><a href="converter.html" aria-current="page">SQL 변환기</a></div></nav>
+
+<style>
+.top{padding-block:28px 18px}
+.top h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.02em}
+.top p{margin:10px 0 0;color:var(--mut);max-width:62ch}
+.route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:end;padding-block:18px 22px;border-top:2px solid var(--ink)}
+.scale .lab{font-size:13px;color:var(--mut);margin-bottom:6px}
+.ticks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--ln);background:var(--pan);border-radius:4px;overflow:hidden}
+.ticks button{min-height:48px;border:0;border-inline-start:1px solid var(--ln);background:transparent;padding:6px 8px;font-weight:500;font-size:15px;line-height:1.15;position:relative}
+.ticks button:first-child{border-inline-start:0}
+.ticks button small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+#fromScale button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#fromScale button[aria-pressed=true] small{color:inherit;opacity:.7}
+#toScale button[aria-pressed=true]{background:var(--acc);color:#fff}
+#toScale button[aria-pressed=true] small{color:#fff;opacity:.85}
+.ticks button:disabled{opacity:.35;cursor:not-allowed}
+#swap{width:48px;height:48px;border-radius:50%;border:1px solid var(--ln);background:var(--pan);font-size:20px;line-height:1}
+#swap:hover{border-color:var(--ink)}
+@media(max-width:760px){.route{grid-template-columns:minmax(0,1fr)}#swap{justify-self:center;transform:rotate(90deg)}}
+</style>
+<header class="wrap top">
+  <h1>SQL 마이그레이션 변환기</h1>
+  <p>어디에서 어디로 옮길지 고르고 SQL을 붙여넣거나, 엑셀 테이블 정의서를 넣어 CREATE TABLE을 뽑으세요. 컬럼 타입, 함수, 페이징, 시퀀스 문법을 바꿔주고 사람이 봐야 할 곳은 <b>TODO</b>로 남겨요.</p>
+</header>
+<section class="wrap route" aria-label="변환 방향">
+  <div class="scale"><div class="lab">출발 DB</div><div class="ticks" id="fromScale" role="group" aria-label="출발 DB"></div></div>
+  <button id="swap" title="방향 바꾸기" aria-label="출발과 도착 바꾸기">⇄</button>
+  <div class="scale"><div class="lab">도착 DB</div><div class="ticks" id="toScale" role="group" aria-label="도착 DB"></div></div>
+</section>
+
+<style>
+.modes{display:flex;gap:0;margin:0 0 12px;border:1px solid var(--ink);border-radius:4px;width:max-content;max-width:100%;overflow:hidden}
+.modes button{min-height:44px;padding:6px 18px;border:0;background:var(--pan);font-weight:500;font-size:15px}
+.modes button+button{border-inline-start:1px solid var(--ink)}
+.modes button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.mapbar{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 12px;border-top:1px solid var(--ln);font-size:13px;background:var(--pan)}
+.mapbar label{display:flex;flex-direction:column;gap:2px;color:var(--mut)}
+.mapbar select,.bar select{min-height:36px;font-size:14px;padding:2px 6px;border:1px solid var(--ln);border-radius:4px;background:var(--code);max-width:150px}
+.mapbar .found{flex-basis:100%;color:var(--ink);font-size:14px}
+.mapbar .found b{color:var(--acc)}
+[hidden]{display:none!important}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:0 0 14px;font-size:14px}
+.opts label{display:inline-flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
+.opts input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.opts .hidden{display:none}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--pan);border:1px solid var(--ln);border-radius:6px;display:flex;flex-direction:column;overflow:hidden}
+.pane.out{border-color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--ln)}
+.bar b{font-weight:600;margin-inline-end:auto;font-size:15px}
+.chip{min-height:36px;padding:4px 12px;border:1px solid var(--ln);background:transparent;border-radius:18px;font-size:14px}
+.chip:hover{border-color:var(--ink)}
+.chip.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.go.ok{background:var(--acc);border-color:var(--acc);color:#fff}
+textarea.code{flex:1;min-height:clamp(320px,52vh,620px);width:100%;border:0;resize:vertical;padding:14px 16px;background:var(--code);font:14px/1.6 "Geist Mono",ui-monospace,Consolas,"D2Coding",monospace;tab-size:2;white-space:pre;overflow:auto}
+textarea.code:focus{outline:none}
+.foot{display:flex;justify-content:space-between;gap:10px;padding:6px 12px;font-size:13px;color:var(--mut);border-top:1px solid var(--ln)}
+#fileIn{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.chip.file{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500;cursor:pointer;display:inline-flex;align-items:center}
+.attach{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:0 0 12px}
+@media(max-width:860px){.attach{grid-template-columns:minmax(0,1fr)}}
+.att-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);font-size:14px;min-height:56px}
+.att-info.on{border-color:var(--ink);border-inline-start:4px solid var(--acc)}
+.att-info .nm{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.att-info .meta{color:var(--mut)}
+.att-info .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.att-info select{min-height:36px;font-size:14px;padding:2px 6px;border:1px solid var(--ln);border-radius:4px;background:var(--code);max-width:220px}
+.att-info .empty{color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.mbox{background:var(--pan);color:var(--ink);border-radius:8px;border-top:5px solid var(--acc);padding:22px 22px 18px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.mbox h3{margin:0 0 8px;font-size:19px}
+.mbox p{margin:0 0 18px;color:var(--mut);overflow-wrap:anywhere}
+.mbox button{float:right;min-width:88px;min-height:44px}
+.drop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;min-height:56px;border:2px dashed var(--ln);border-radius:6px;background:var(--code);cursor:pointer}
+.drop:hover,.drop.over,.pane.over .drop{border-color:var(--acc);background:var(--accs)}
+.drop strong{font-size:15px;font-weight:600}
+.drop .hint{font-size:13px;color:var(--mut)}
+.kit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:-4px 0 14px;font-size:14px}
+.kit .kl{color:var(--mut);font-size:13px}
+.kit .kl+.chip,.kit .kl~.ex{margin-inline-end:4px}
+.kit .ex{display:inline-flex}
+.kit .ex .chip:first-child{border-start-end-radius:0;border-end-end-radius:0}
+.kit .ex .ic{border-start-start-radius:0;border-end-start-radius:0;border-inline-start:0;padding:4px 10px}
+.kit .kn{color:var(--mut);font-size:13px;flex-basis:100%}
+.kit .chip:disabled{opacity:.45;cursor:not-allowed}
+.drop .chip{pointer-events:none;flex-basis:auto;display:inline-flex;align-items:center}
+.basis{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--ln);font-size:14px}
+.basis select{min-height:36px;font-size:14px;padding:2px 6px;border:1px solid var(--ink);border-radius:4px;background:var(--code);font-weight:500}
+.basis .guess{color:var(--acc);font-weight:500}
+.basis .guess button{margin-inline-start:6px;min-height:32px;padding:2px 10px;border:1px solid var(--acc);border-radius:16px;background:transparent;color:var(--acc);font-size:13px}
+.pane.over{outline:3px solid var(--acc);outline-offset:-3px}
+.sample-note{font-size:13px;color:var(--mut)}
+</style>
+<section class="wrap" aria-label="변환기">
+  <div class="modes" role="tablist" aria-label="작업 종류"><button role="tab" id="m-sql" data-m="sql">SQL 변환</button><button role="tab" id="m-xls" data-m="xls">엑셀 정의서 → DDL</button></div>
+  <div class="opts" id="opts">
+    <label data-mode="sql"><input type="checkbox" id="o-unquote" checked> 따옴표 식별자 풀기</label>
+    <label data-mode="sql"><input type="checkbox" id="o-noSchema"> DDL 스키마 접두어 빼기</label>
+    <label data-mode="xls"><input type="checkbox" id="o-sheetName" checked> 시트 이름 = 테이블명</label>
+    <label data-mode="xls"><input type="checkbox" id="o-lower"> 테이블·컬럼명 소문자로</label>
+    <label data-from="ora"><input type="checkbox" id="o-intNumber" checked> NUMBER(p) → 정수 타입</label>
+    <label data-mode="sql"><input type="checkbox" id="o-todo" checked> TODO 주석 넣기</label>
+    <label data-to="my"><input type="checkbox" id="o-myOpts" checked> ENGINE·utf8mb4 옵션 붙이기</label>
+    <label data-to="ms"><input type="checkbox" id="o-msN" checked> 문자열은 NVARCHAR</label>
+  </div>
+  <div class="attach" id="attach" hidden>
+    <label class="drop" id="drop" for="fileIn"><strong>엑셀 첨부</strong><span class="chip go">파일 선택</span><span class="hint">또는 .xlsx 를 끌어다 놓기</span></label>
+    <input type="file" id="fileIn" accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+    <div class="att-info" id="attInfo" aria-live="polite"></div>
+  </div>
+  <div class="kit" id="kit" hidden>
+    <span class="kl">양식</span><button class="chip file" data-dl="tpl" id="dlTpl">정의서 양식 다운로드</button>
+    <span class="kl">예시 파일</span>
+    <span class="ex"><button class="chip" data-load="bank">은행 고객·계좌</button><button class="chip ic" data-dl="bank" title="은행 예시 다운로드" aria-label="은행 예시 다운로드">↓</button></span>
+    <span class="ex"><button class="chip" data-load="shop">쇼핑몰 주문</button><button class="chip ic" data-dl="shop" title="쇼핑몰 예시 다운로드" aria-label="쇼핑몰 예시 다운로드">↓</button></span>
+    <span class="ex"><button class="chip" data-load="board">회원·게시판</button><button class="chip ic" data-dl="board" title="게시판 예시 다운로드" aria-label="게시판 예시 다운로드">↓</button></span>
+    <span class="kn" id="kitNote"></span>
+  </div>
+  <div class="work">
+    <div class="pane">
+      <div class="bar"><b id="inTitle">원본</b><span id="presets"></span><button class="chip" id="clearBtn">비우기</button></div>
+      <div class="basis" id="basis" hidden>타입 해석 기준 <select id="basisSel" aria-label="정의서 타입 기준 DB"></select><span>정의서에 적힌 타입을 이 DB 타입으로 읽어요 (위의 출발 DB와 같아요)</span><span class="guess" id="guess"></span></div>
+      <textarea class="code" id="src" spellcheck="false" aria-label="원본 SQL" placeholder="여기에 SQL, DDL, MyBatis XML을 붙여넣으세요"></textarea>
+      <textarea class="code" id="xsrc" spellcheck="false" aria-label="테이블 정의서" placeholder="엑셀에서 정의서 표를 제목 줄까지 복사해서 붙여넣거나, 위의 '파일 열기'로 .xlsx를 여세요" hidden></textarea>
+      <div class="mapbar" id="mapBar" hidden></div>
+      <div class="foot"><span id="inStat">0줄</span><span class="sample-note" id="sampleNote"></span></div>
+    </div>
+    <div class="pane out">
+      <div class="bar"><b id="outTitle">변환 결과</b><button class="chip go" id="copyBtn">복사</button></div>
+      <textarea class="code" id="dst" spellcheck="false" readonly aria-label="변환된 SQL"></textarea>
+      <div class="foot"><span id="outStat">0줄</span><span>브라우저 안에서만 변환 · 어디로도 전송 안 함</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.rep{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;padding-block:34px 10px}
+@media(max-width:860px){.rep{grid-template-columns:minmax(0,1fr)}}
+.read{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 18px}
+.read div{font-size:13px;color:var(--mut)}
+.read strong{display:block;font-size:44px;line-height:1;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.read .w strong{color:var(--acc)}
+.rep h2{font-size:22px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:4px 10px;padding:7px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.rows li i{grid-column:1/-1;height:4px;background:var(--ln);border-radius:2px;overflow:hidden}
+.rows li i::before{content:"";display:block;height:100%;width:var(--w);background:var(--ink)}
+.rows li em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums;color:var(--mut)}
+.warns{list-style:none;margin:10px 0 0;padding:0}
+.warns li{padding:10px 12px 10px 14px;margin-bottom:8px;background:var(--accs);border-inline-start:4px solid var(--acc);border-radius:2px;font-size:14px}
+.warns li em{font-style:normal;color:var(--mut);margin-inline-start:6px;font-size:13px}
+.notes{margin:16px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mut)}
+.notes li{padding:6px 0 6px 16px;position:relative}
+.notes li::before{content:"";position:absolute;left:0;top:14px;width:6px;height:6px;background:var(--mut);border-radius:50%}
+.empty{color:var(--mut);font-size:14px;padding:8px 0}
+</style>
+<section class="wrap rep" aria-live="polite">
+  <div>
+    <h2>무엇을 바꿨나</h2>
+    <div class="read"><div><strong id="nChg">0</strong>곳 변환</div><div class="w"><strong id="nWarn">0</strong>곳 확인 필요</div></div>
+    <ul class="rows" id="chgList"></ul>
+  </div>
+  <div>
+    <h2>사람이 확인할 것</h2>
+    <ul class="warns" id="warnList"></ul>
+    <ul class="notes" id="noteList"></ul>
+  </div>
+</section>
+
+<style>
+.types{padding-block:30px 50px}
+.types h2{font-size:22px}
+.types p{color:var(--mut);margin:8px 0 14px;font-size:14px}
+table{width:100%;border-collapse:collapse;background:var(--pan);border:1px solid var(--ln)}
+th,td{text-align:start;padding:9px 12px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{font-weight:500;font-size:13px;color:var(--mut)}
+td code{font:14px "Geist Mono",ui-monospace,monospace}
+td.to code{color:var(--ink);font-weight:500}
+td.to{border-inline-start:3px solid var(--acc)}
+td.m{font-size:13px;color:var(--mut)}
+footer{border-top:2px solid var(--ink);padding-block:16px 40px;font-size:13px;color:var(--mut)}
+</style>
+<section class="wrap types">
+  <h2 id="typeTitle">타입 매핑표</h2>
+  <p>지금 고른 방향에서 자주 쓰는 타입이 어떻게 바뀌는지예요. 위 옵션을 바꾸면 표도 같이 바뀌어요.</p>
+  <table class="stack"><thead><tr><th>원본 타입</th><th>변환 타입</th><th>메모</th></tr></thead><tbody id="typeBody"></tbody></table>
+</section>
+<footer class="wrap">규칙 기반 변환이라 100% 정확하지 않아요. 결과는 반드시 대상 DB에서 실행해서 확인하세요. PL/SQL 본문, (+) 외부 조인, CONNECT BY, MERGE는 위치만 표시해요.</footer>
+
+<div class="modal" id="modal" hidden><div class="mbox" role="alertdialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mMsg"><h3 id="mTitle">엑셀 파일만 첨부할 수 있어요</h3><p id="mMsg"></p><button class="chip go" id="mOk">확인</button></div></div>
+<script type="text/plain" id="ex-xls">테이블명	TB_CUST	테이블설명	고객 기본
+No	컬럼ID	컬럼명	데이터타입	길이	NULL	PK	기본값	비고
+1	CUST_ID	고객ID	NUMBER	10	N	Y		
+2	CUST_NM	고객명	VARCHAR2	100	N			
+3	GRADE_CD	등급코드	VARCHAR2	2	Y		01	
+4	BALANCE	잔액	NUMBER	15,2	Y		0	
+5	REG_DT	등록일시	DATE		N		SYSDATE	
+
+테이블명	TB_ACCT	테이블설명	계좌
+No	컬럼ID	컬럼명	데이터타입	길이	NULL	PK	기본값	비고
+1	ACCT_NO	계좌번호	VARCHAR2	20	N	Y		
+2	CUST_ID	고객ID	NUMBER	10	N			
+3	OPEN_DT	개설일	CHAR	8	Y			
+4	USE_YN	사용여부	CHAR	1	N		Y	</script>
+<script type="text/plain" id="ex-ora-ddl">CREATE TABLE "BANK"."TB_CUST" (
+  "CUST_ID"   NUMBER(10) NOT NULL ENABLE,
+  "CUST_NM"   VARCHAR2(100 BYTE) NOT NULL ENABLE,
+  "BIRTH_DT"  CHAR(8),
+  "GRADE_CD"  VARCHAR2(2) DEFAULT '01',
+  "BALANCE"   NUMBER(15,2) DEFAULT 0,
+  "MEMO"      CLOB,
+  "USE_YN"    CHAR(1) DEFAULT 'Y',
+  "REG_DT"    DATE DEFAULT SYSDATE NOT NULL,
+  "UPD_TS"    TIMESTAMP(6),
+  CONSTRAINT "PK_TB_CUST" PRIMARY KEY ("CUST_ID") USING INDEX TABLESPACE "TS_IDX" ENABLE
+) TABLESPACE "TS_DATA" PCTFREE 10;
+
+COMMENT ON TABLE "BANK"."TB_CUST" IS '고객 기본';
+COMMENT ON COLUMN "BANK"."TB_CUST"."CUST_NM" IS '고객명';
+COMMENT ON COLUMN "BANK"."TB_CUST"."REG_DT" IS '등록일시';
+
+CREATE INDEX "BANK"."IX_TB_CUST_01" ON "BANK"."TB_CUST" ("CUST_NM", "REG_DT") TABLESPACE "TS_IDX";
+
+CREATE SEQUENCE SEQ_CUST_ID START WITH 1 INCREMENT BY 1 MAXVALUE 9999999999999999999999999999 NOCACHE NOCYCLE;
+
+ALTER TABLE TB_CUST MODIFY (CUST_NM VARCHAR2(200) NOT NULL);</script>
+<script type="text/plain" id="ex-ora-query">SELECT C.CUST_ID,
+       C.CUST_NM || '(' || NVL(C.GRADE_CD, '00') || ')' AS CUST_LABEL,
+       DECODE(C.USE_YN, 'Y', '사용', 'N', '미사용', '알수없음') AS USE_NM,
+       TO_CHAR(C.REG_DT, 'YYYY-MM-DD HH24:MI:SS') AS REG_DT,
+       SUBSTR(C.BIRTH_DT, 1, 4) AS BIRTH_YEAR,
+       LENGTH(C.CUST_NM) AS NM_LEN,
+       ADD_MONTHS(C.REG_DT, 3) AS NEXT_CHECK,
+       (SELECT LISTAGG(A.ACCT_NO, ',') WITHIN GROUP (ORDER BY A.OPEN_DT)
+          FROM TB_ACCT A WHERE A.CUST_ID = C.CUST_ID) AS ACCT_LIST
+  FROM TB_CUST C, TB_ACCT_SUM S
+ WHERE C.CUST_ID = S.CUST_ID(+)
+   AND C.REG_DT >= TRUNC(SYSDATE) - 7
+   AND C.UPD_TS < SYSDATE - 1/24
+   AND ROWNUM <= 100
+ ORDER BY C.REG_DT DESC;
+
+SELECT SEQ_CUST_ID.NEXTVAL FROM DUAL;</script>
+<script type="text/plain" id="ex-ora-mybatis"><select id="selectCustList" parameterType="map" resultType="camelMap">
+  SELECT *
+    FROM (
+      SELECT ROWNUM AS RN, T.*
+        FROM (
+          SELECT CUST_ID, CUST_NM, TO_CHAR(REG_DT, 'YYYYMMDD') AS REG_YMD
+            FROM TB_CUST
+           WHERE USE_YN = 'Y'
+          <if test="custNm != null and custNm != ''">
+             AND CUST_NM LIKE '%' || #{custNm} || '%'
+          </if>
+           ORDER BY REG_DT DESC
+        ) T
+       WHERE ROWNUM &lt;= #{endRow}
+    )
+   WHERE RN &gt; #{startRow}
+</select>
+
+<insert id="insertCust">
+  INSERT INTO TB_CUST (CUST_ID, CUST_NM, REG_DT, BIRTH_DT)
+  VALUES (SEQ_CUST_ID.NEXTVAL, #{custNm}, SYSDATE, TO_CHAR(TO_DATE(#{birth}, 'YYYY-MM-DD'), 'YYYYMMDD'))
+</insert></script>
+<script type="text/plain" id="ex-my-ddl">CREATE TABLE `tb_order` (
+  `order_id`   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '주문번호',
+  `cust_id`    INT NOT NULL COMMENT '고객ID',
+  `status`     ENUM('READY','PAID','CANCEL') NOT NULL DEFAULT 'READY',
+  `amount`     DECIMAL(15,2) NOT NULL DEFAULT 0,
+  `is_gift`    TINYINT(1) NOT NULL DEFAULT 0,
+  `memo`       TEXT,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`order_id`),
+  KEY `ix_order_cust` (`cust_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='주문';</script>
+<script type="text/plain" id="ex-my-query">SELECT o.order_id,
+       CONCAT(c.cust_nm, '님') AS nm,
+       IFNULL(o.memo, '-') AS memo,
+       IF(o.is_gift = 1, '선물', '일반') AS kind,
+       DATE_FORMAT(o.created_at, '%Y-%m-%d %H:%i') AS created,
+       GROUP_CONCAT(i.item_nm ORDER BY i.seq SEPARATOR ', ') AS items
+  FROM tb_order o
+  JOIN tb_cust c ON c.cust_id = o.cust_id
+  LEFT JOIN tb_item i ON i.order_id = o.order_id
+ WHERE o.created_at >= NOW() - INTERVAL 7 DAY
+   AND CHAR_LENGTH(c.cust_nm) > 1
+ GROUP BY o.order_id, c.cust_nm, o.memo, o.is_gift, o.created_at
+ ORDER BY o.created_at DESC
+ LIMIT 20, 10;</script>
+<script type="text/plain" id="ex-pg-ddl">CREATE TABLE app.member (
+  id          BIGSERIAL PRIMARY KEY,
+  email       VARCHAR(200) NOT NULL UNIQUE,
+  nickname    TEXT,
+  point       NUMERIC(12,2) DEFAULT 0,
+  active      BOOLEAN DEFAULT TRUE,
+  profile     JSONB,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+COMMENT ON COLUMN app.member.email IS '로그인 이메일';</script>
+<script type="text/plain" id="ex-pg-query">SELECT id,
+       email || ' (' || COALESCE(nickname, '없음') || ')' AS label,
+       TO_CHAR(created_at, 'YYYY-MM-DD') AS joined,
+       created_at::date AS joined_day,
+       STRING_AGG(tag, ',' ORDER BY tag) AS tags
+  FROM app.member
+ WHERE created_at >= NOW() - INTERVAL '30 days'
+ GROUP BY id, email, nickname, created_at
+ LIMIT 10 OFFSET 20;</script>
+<script type="text/plain" id="ex-ms-ddl">CREATE TABLE dbo.TB_LOG (
+  LOG_ID   BIGINT IDENTITY(1,1) NOT NULL,
+  USER_ID  NVARCHAR(50) NOT NULL,
+  MSG      NVARCHAR(MAX),
+  OK_YN    BIT DEFAULT 1,
+  REG_DT   DATETIME DEFAULT GETDATE(),
+  CONSTRAINT PK_TB_LOG PRIMARY KEY (LOG_ID)
+);</script>
+<script type="text/plain" id="ex-ms-query">SELECT TOP (50) L.LOG_ID,
+       ISNULL(L.MSG, '') AS MSG,
+       LEN(L.USER_ID) AS LEN_ID,
+       CONVERT(VARCHAR(10), L.REG_DT, 23) AS REG_DAY,
+       DATEADD(DAY, -7, GETDATE()) AS WEEK_AGO
+  FROM dbo.TB_LOG L WITH (NOLOCK)
+ WHERE CHARINDEX('ERR', L.MSG) > 0
+ ORDER BY L.REG_DT DESC;</script>
+
+<script src="engine.js"></script>
+<script>
+
+{
+const $=id=>document.getElementById(id);
+const KEYS=['tb','ora','my','pg','ms'];
+const SUB={tb:'Oracle 호환',ora:'11g 이상',my:'MySQL 포함',pg:'10 이상',ms:'2016 이상'};
+const LBL={tb:'Tibero',ora:'Oracle',my:'MariaDB',pg:'PostgreSQL',ms:'SQL Server'};
+/* Tibero는 Oracle 호환 문법이라 변환 엔진은 Oracle 규칙을 그대로 써요 */
+const eng=k=>k==='tb'?'ora':k;
+const tbFix=(r,from,to)=>{if(!r)return r;r.notes=r.notes||[];r.warns=r.warns||[];
+  if(from!==to&&eng(from)===eng(to)){r.notes=['Oracle과 Tibero는 문법이 거의 같아서 그대로 뒀어요. 실행 전에 Tibero에서 한 번 확인하세요.'];}
+  else if(to==='tb')r.notes.push('Tibero는 Oracle 호환 문법으로 만들었어요. IDENTITY, FETCH FIRST, JSON 같은 최신 Oracle 기능은 Tibero 버전(6/7)에 따라 안 될 수 있어요.');
+  if(from==='tb'||to==='tb')r.notes=r.notes.map(n=>n.replace(/^Oracle은 빈 문자열/,'Tibero/Oracle은 빈 문자열'));
+  return r;};
+const EX={tb:[['DDL','ex-ora-ddl'],['조회 쿼리','ex-ora-query'],['MyBatis','ex-ora-mybatis']],ora:[['DDL','ex-ora-ddl'],['조회 쿼리','ex-ora-query'],['MyBatis','ex-ora-mybatis']],my:[['DDL','ex-my-ddl'],['조회 쿼리','ex-my-query']],pg:[['DDL','ex-pg-ddl'],['조회 쿼리','ex-pg-query']],ms:[['DDL','ex-ms-ddl'],['조회 쿼리','ex-ms-query']]};
+const OPTS=['unquote','noSchema','intNumber','todo','myOpts','msN','lower','sheetName'];
+let st={from:'tb',to:'my',src:'',opts:{},mode:'sql',xsrc:'',xmap:null,att:null};let book=null;
+try{const v=JSON.parse(localStorage.getItem('sqlmig.v1')||'null');if(v&&KEYS.includes(v.from)&&KEYS.includes(v.to))st=Object.assign(st,v);}catch(e){}
+const save=()=>{try{localStorage.setItem('sqlmig.v1',JSON.stringify(st));}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const src=$('src'),dst=$('dst'),xsrc=$('xsrc');
+for(const k of OPTS){const el=$('o-'+k);if(k in st.opts)el.checked=!!st.opts[k];el.addEventListener('change',()=>{st.opts[k]=el.checked;save();run();});}
+function scales(){
+  for(const [id,key] of [['fromScale','from'],['toScale','to']]){
+    $(id).innerHTML=KEYS.map(k=>`<button data-k="${k}" aria-pressed="${st[key]===k}" ${key==='to'&&st.from===k&&st.mode==='sql'?'disabled':''}>${LBL[k]}<small>${SUB[k]}</small></button>`).join('');
+  }
+  $('inTitle').textContent=LBL[st.from]+' 원본';
+  const X=st.mode==='xls';
+  $('presets').innerHTML=X?'<button class="chip" data-ex="ex-xls">정의서 예시</button>':EX[st.from].map(([l,id])=>`<button class="chip" data-ex="${id}">${l} 예시</button>`).join('');
+  for(const b of document.querySelectorAll('.modes button'))b.setAttribute('aria-selected',b.dataset.m===st.mode);
+  src.hidden=X;xsrc.hidden=!X;$('mapBar').hidden=!X;$('attach').hidden=!X;$('kit').hidden=!X;$('basis').hidden=!X;$('basisSel').innerHTML=KEYS.map(k=>`<option value="${k}" ${k===st.from?'selected':''}>${LBL[k]}</option>`).join('');  renderAtt();
+  if(X)$('inTitle').textContent='테이블 정의서 ('+LBL[st.from]+' 타입)';
+  $('outTitle').textContent=LBL[st.to]+(X?' CREATE TABLE':' 결과');
+  for(const el of document.querySelectorAll('#opts [data-mode]'))el.classList.toggle('hidden',el.dataset.mode!==st.mode);
+  for(const el of document.querySelectorAll('#opts [data-from]'))el.classList.toggle('hidden',el.dataset.from!==eng(st.from));
+  for(const el of document.querySelectorAll('#opts [data-to]'))el.classList.toggle('hidden',el.dataset.to!==st.to);
+  $('typeTitle').textContent=`타입 매핑표 · ${LBL[st.from]} → ${LBL[st.to]}`;
+}
+$('fromScale').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.from=b.dataset.k;if(st.to===st.from&&st.mode==='sql')st.to=KEYS.find(k=>k!==st.from);save();scales();run();});
+$('toScale').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;st.to=b.dataset.k;save();scales();run();});
+$('swap').addEventListener('click',()=>{const f=st.from;st.from=st.to;st.to=f;save();scales();run();});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;if(st.mode==='xls'){book=null;st.att=null;xsrc.value=$(b.dataset.ex).textContent;st.xsrc=xsrc.value;st.xmap=null;$('sampleNote').textContent='예시 정의서';save();scales();run();return;}src.value=$(b.dataset.ex).textContent;st.src=src.value;$('sampleNote').textContent='예시 SQL';save();run();});
+$('clearBtn').addEventListener('click',()=>{if(st.mode==='xls'){xsrc.value='';st.xsrc='';st.xmap=null;book=null;st.att=null;$('sampleNote').textContent='';save();scales();run();xsrc.focus();return;}src.value='';st.src='';$('sampleNote').textContent='';save();run();src.focus();});
+$('basisSel').addEventListener('change',e=>{st.from=e.target.value;save();scales();run();});
+$('guess').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.from=b.dataset.k;save();scales();run();});
+const leftPane=src.closest('.pane');
+['dragenter','dragover'].forEach(ev=>leftPane.addEventListener(ev,e=>{e.preventDefault();leftPane.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>leftPane.addEventListener(ev,e=>{if(ev==='dragleave'&&leftPane.contains(e.relatedTarget))return;leftPane.classList.remove('over');}));
+leftPane.addEventListener('drop',e=>{e.preventDefault();const fs=e.dataTransfer&&e.dataTransfer.files;if(fs&&fs.length)openFile(fs[0]);});
+const dz=$('drop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,()=>dz.classList.remove('over')));
+dz.addEventListener('drop',e=>{e.preventDefault();const fs=e.dataTransfer&&e.dataTransfer.files;if(fs&&fs.length)openFile(fs[0]);});
+document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;if(st.mode==='sql'&&st.to===st.from)st.to=KEYS.find(k=>k!==st.from);save();scales();run();});
+let xlsxP=null;
+const loadX=()=>xlsxP||(xlsxP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>{xlsxP=null;rej(new Error('엑셀 라이브러리를 못 불러왔어요. 엑셀에서 표를 복사해 붙여넣으세요'));};document.head.appendChild(sc);}));
+const sheetRows=(name)=>{const rows=window.XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:'',raw:false,blankrows:true});return rows.map(r=>r.map(c=>String(c).replace(/[\t\r\n]+/g,' ').trim()).join('\t')).join('\n');};
+function showSheet(){const v=st.att&&st.att.sheet?st.att.sheet:'*';xsrc.value=v==='*'?book.SheetNames.map(n=>'#SHEET\t'+n+'\n'+sheetRows(n)).join('\n'):'#SHEET\t'+v+'\n'+sheetRows(v);st.xsrc=xsrc.value.length<400000?xsrc.value:'';st.xmap=null;save();run();renderAtt();}
+const fmtSize=b=>b<1024?b+'B':b<1048576?(b/1024).toFixed(0)+'KB':(b/1048576).toFixed(1)+'MB';
+function renderAtt(){const el=$('attInfo'),a=st.att;el.classList.toggle('on',!!a);
+  if(!a){el.innerHTML='<span class="empty">첨부한 파일 없음 · 아래 칸의 내용으로 만들고 있어요</span>';return;}
+  const sh=book?book.SheetNames:null;
+  el.innerHTML=`<span class="nm">${esc(a.name)}</span><span class="meta">${fmtSize(a.size)} · 시트 ${a.sheets}개${a.tables!=null?` · 테이블 <b style="color:var(--acc)">${a.tables}</b>개 인식`:''}${book?'':' · 새로고침 전 내용'}</span>`+
+  `<div class="row">${sh&&sh.length>1?`<select id="sheetSel" aria-label="시트 선택"><option value="*">전체 시트</option>${sh.map(n=>`<option value="${esc(n)}" ${a.sheet===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}<button class="chip" id="attClear">첨부 취소</button></div>`;
+  const ss=$('sheetSel');if(ss&&a.sheet==null)ss.value='*';}
+function modal(msg){$('mMsg').textContent=msg;$('modal').hidden=false;$('mOk').focus();}
+$('mOk').addEventListener('click',()=>{$('modal').hidden=true;});
+const KIT={tpl:['files/template.xlsx','테이블정의서_양식.xlsx'],bank:['files/example_bank.xlsx','예시1_은행_고객계좌.xlsx'],shop:['files/example_shop.xlsx','예시2_쇼핑몰_주문.xlsx'],board:['files/example_board.xlsx','예시3_회원_게시판.xlsx']};
+let kitP=null;const getFile=async k=>{kitP=kitP||fetch('kit.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).catch(e=>{kitP=null;throw e;});const j=await kitP;const bin=atob(j[k]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u]);};
+let dl=null;
+const setKit=(on,msg)=>{for(const b of document.querySelectorAll('#kit [data-dl]'))b.disabled=!on;$('kitNote').textContent=msg||'';};
+setKit(false,'다운로드 준비 중…');
+dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return{status:'saved'};}};
+setKit(true,'');
+$('kit').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.load){const k=b.dataset.load;try{const bl=await getFile(k);await openFile({name:KIT[k][1],size:bl.size,arrayBuffer:()=>bl.arrayBuffer()});}catch(err){modal('예시 파일을 불러오지 못했어요.');}return;}
+  if(b.dataset.dl&&dl){const k=b.dataset.dl;const t=b.textContent;
+    try{const bl=await getFile(k);await dl.save({filename:KIT[k][1],data:bl});$('kitNote').textContent=KIT[k][1]+' 받았어요';}
+    catch(err){const c=err&&err.code;if(c==='declined')return;if(c==='rate_limited'){$('kitNote').textContent='잠시 후 다시 눌러주세요';return;}
+      if(c==='host_unavailable'||c==='unavailable'){setKit(false,'이 앱에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어주세요.');return;}
+      modal('다운로드하지 못했어요. ('+(c||err.message||'오류')+')');}}
+});
+$('modal').addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();$('modal').hidden=true;}});
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true;});
+$('attInfo').addEventListener('change',e=>{if(e.target.id==='sheetSel'){st.att.sheet=e.target.value==='*'?null:e.target.value;showSheet();}});
+$('attInfo').addEventListener('click',e=>{if(e.target.id==='attClear'){book=null;st.att=null;xsrc.value='';st.xsrc='';st.xmap=null;$('sampleNote').textContent='';save();renderAtt();run();}});
+$('fileIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openFile(f);});
+async function openFile(f){
+  if(!/\.(xlsx|xls|xlsm)$/i.test(f.name)){modal(`'${f.name}'은(는) 엑셀 파일이 아니에요. .xlsx, .xls 파일만 첨부할 수 있어요.`);return;}
+  st.mode='xls';
+  try{$('sampleNote').textContent='엑셀 읽는 중…';const X=await loadX();book=X.read(await f.arrayBuffer(),{type:'array'});
+    st.att={name:f.name,size:f.size,sheets:book.SheetNames.length,sheet:null,tables:null};
+    $('sampleNote').textContent=f.name;scales();showSheet();}
+  catch(err){book=null;$('sampleNote').textContent='';modal(`'${f.name}'을(를) 읽지 못했어요. 암호가 걸렸거나 손상된 파일인지 확인하세요. (${err.message})`);}
+}
+$('drop').tabIndex=0;$('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fileIn').click();}});
+let tx;xsrc.addEventListener('input',()=>{clearTimeout(tx);tx=setTimeout(()=>{st.xsrc=xsrc.value.length<400000?xsrc.value:'';st.xmap=null;$('sampleNote').textContent='';save();run();},200);});
+$('mapBar').addEventListener('change',e=>{const sel=e.target.closest('select');if(!sel||!lastInfo.sig)return;const m=Object.assign({},lastInfo.map);if(sel.value==='')delete m[sel.dataset.f];else m[sel.dataset.f]=+sel.value;st.xmap={sig:lastInfo.sig,map:m};save();run();});
+let lastInfo={};
+let tm;src.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{st.src=src.value;$('sampleNote').textContent='';save();run();},160);});
+$('copyBtn').addEventListener('click',async()=>{const b=$('copyBtn');let ok=false;
+  try{await navigator.clipboard.writeText(dst.value);ok=true;}catch(e){try{dst.focus();dst.select();ok=document.execCommand('copy');}catch(e2){}}
+  b.textContent=ok?'복사했어요':'직접 선택해서 복사하세요';b.classList.toggle('ok',ok);setTimeout(()=>{b.textContent='복사';b.classList.remove('ok');},1600);});
+const lines=t=>t?t.split('\n').length:0;
+function run(){
+  const opts={};for(const k of OPTS)opts[k]=$('o-'+k).checked;
+  const X=st.mode==='xls',inText=X?xsrc.value:src.value;
+  let r;try{r=tbFix(X?Engine.genDDL(xsrc.value,eng(st.from),eng(st.to),opts,st.xmap):Engine.convert(src.value,eng(st.from),eng(st.to),opts),st.from,st.to);}catch(e){r={out:'-- 변환 중 오류: '+e.message,changes:[],warns:[],notes:[]};}
+  if(X){lastInfo=r.info||{};if(st.att&&st.att.tables!==(lastInfo.tables??0)){st.att.tables=lastInfo.tables??0;save();renderAtt();}const mb=$('mapBar');$('guess').innerHTML=lastInfo.guess?`정의서 타입은 ${esc(LBL[lastInfo.guess])} 쪽으로 보여요<button data-k="${lastInfo.guess}">${esc(LBL[lastInfo.guess])}로 바꾸기</button>`:'';
+    if(lastInfo.headers){const hd=lastInfo.headers;const opt=f=>`<option value="">없음</option>`+hd.map((h,i)=>h?`<option value="${i}" ${lastInfo.map[f]===i?'selected':''}>${esc(h)}</option>`:'').join('');
+      mb.innerHTML=`<div class="found">찾은 것: 테이블 <b>${lastInfo.tables}</b>개 · 컬럼 <b>${lastInfo.cols}</b>개 — 열이 잘못 잡혔으면 아래에서 고르세요</div>`+Engine.FIELDS.map(f=>`<label>${Engine.FLABEL[f]}<select data-f="${f}">${opt(f)}</select></label>`).join('');}
+    else mb.innerHTML=`<div class="found">${inText.trim()?'제목 줄(컬럼명, 데이터타입 …)을 못 찾았어요':'정의서를 붙여넣거나 엑셀 파일을 여세요. 테이블이 여러 개여도 돼요'}</div>`;}
+  dst.value=r.out;
+  $('inStat').textContent=lines(inText)+'줄';$('outStat').textContent=lines(r.out)+'줄';
+  const nc=r.changes.reduce((a,b)=>a+b[1],0),nw=r.warns.reduce((a,b)=>a+b[1],0);
+  $('nChg').textContent=nc;$('nWarn').textContent=nw;
+  const mx=Math.max(1,...r.changes.map(c=>c[1]));
+  $('chgList').innerHTML=r.changes.length?r.changes.map(([k,n])=>`<li><span>${esc(k)}</span><em>${n}</em><i style="--w:${Math.round(n/mx*100)}%"></i></li>`).join(''):`<li class="empty">${inText.trim()?'바꿀 부분을 못 찾았어요.':'왼쪽에 SQL을 넣거나 예시를 눌러보세요.'}</li>`;
+  $('warnList').innerHTML=r.warns.map(([k,n])=>`<li>${esc(k)}${n>1?`<em>×${n}</em>`:''}</li>`).join('')||(inText.trim()?'<li style="background:transparent;border-color:var(--ln)">자동 변환으로 끝났어요. 그래도 실행해서 확인하세요.</li>':'');
+  $('noteList').innerHTML=inText.trim()?r.notes.map(n=>`<li>${esc(n)}</li>`).join(''):'';
+  $('typeBody').innerHTML=Engine.typeRows(eng(st.from),eng(st.to),opts).map(([a,b,m])=>`<tr><td><code>${esc(a)}</code></td><td class="to"><code>${esc(b)}</code></td><td class="m">${esc(m)}</td></tr>`).join('');
+}
+scales();
+if(st.xsrc)xsrc.value=st.xsrc;else xsrc.value=$('ex-xls').textContent;
+if(st.src)src.value=st.src;else{src.value=$(EX[st.from][1][1]).textContent;$('sampleNote').textContent='예시 SQL';}
+run();
+}
+</script>
+<script>
+/* GitHub Pages 등 웹에서 열렸을 때: 'DB 옮기기'는 프로그램 다운로드로 안내 */
+if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){const a=document.querySelector('.appnav a[href="index.html"]');if(a){a.href='https://github.com/skh9301/db-migration-kit/releases/latest';a.textContent='DB 옮기기 (프로그램 받기)';}const c=document.querySelector('.appnav a[aria-current]');if(c)c.href='./';}
+</script>
+</body>
+</html>
