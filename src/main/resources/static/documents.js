@@ -7,6 +7,7 @@
   const status = (el, msg, cls) => { el.textContent = msg; el.className = 'status' + (cls ? ' ' + cls : ''); };
   const PORT = { MARIADB: 3306, ORACLE: 1521, TIBERO: 8629, POSTGRES: 5432, MSSQL: 1433 };
   const DBL = { MARIADB: 'Database', ORACLE: '서비스명', TIBERO: 'DB 이름 (SID)', POSTGRES: 'Database', MSSQL: 'Database' };
+  const HINT = { MARIADB: '스키마를 비우면 Database 이름을 써요.', ORACLE: '스키마를 비우면 접속 계정 이름을 써요. 다른 사람 테이블을 보려면 소유자(예: BANK)를 적으세요.', TIBERO: 'Tibero JDBC 드라이버 jar를 프로젝트의 drivers 폴더에 넣어야 해요. 스키마를 비우면 접속 계정 이름을 써요.', POSTGRES: '스키마를 비우면 public을 써요.', MSSQL: '스키마를 비우면 dbo를 써요. Windows 인증은 안 되고 SQL Server 계정으로 접속해요.' };
 
   let model = null;          // 가져온 스키마 (없으면 양식만)
   let conn = null;           // DB 접속 정보 (공통코드 불러오기에 씀)
@@ -54,6 +55,7 @@
     for (const b of $('typeSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.t === t);
     if (!keepPort) $('port').value = PORT[t];
     $('dbLabel').textContent = DBL[t];
+    $('typeHint').textContent = HINT[t];
   }
   try { const s = JSON.parse(localStorage.getItem('dbtool.conn') || 'null'); if (s) { type = s.type || type; for (const k of ['host', 'port', 'database', 'schema', 'user']) if (s[k] != null) $(k).value = s[k]; } } catch (e) { /* 무시 */ }
   setType(type, true);
